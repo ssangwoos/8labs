@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>에이트성수 브랜드 무료 입점 신청서</title>
+<title>에이트성수 브랜드 위탁판매 입점 신청서</title>
 <style>
 :root{--ink:#17171b;--sub:#6d6d76;--line:#e2e1dc;--bg:#f4f1ec;--card:#fff;--acc:#ff5a1f;--accd:#c93d08;--soft:#fff3ec}
 *{box-sizing:border-box}
@@ -74,7 +74,7 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:6px 0 0}
 <body>
 <div class="top"><div class="in">
   <div class="eyebrow">EIGHT SEONGSU · BRAND APPLICATION</div>
-  <h1>에이트성수 브랜드 무료 입점 신청서</h1>
+  <h1>에이트성수 브랜드 위탁판매 입점 신청서</h1>
   <p>에이트성수에 입점할 브랜드를 찾습니다.</p>
 </div></div>
 
@@ -213,7 +213,7 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:6px 0 0}
   function b64(str){var b=new TextEncoder().encode(str),s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
   function build(d){
     var L=[],p=function(l,v){if(v!==''&&v!=null&&!(Array.isArray(v)&&!v.length))L.push('· '+l+': '+(Array.isArray(v)?v.join(', '):v))};
-    L.push('[에이트성수 브랜드 무료 입점 신청서]');
+    L.push('[에이트성수 브랜드 위탁판매 입점 신청서]');
     p('브랜드',d.brand);p('회사',d.company);p('대표자',d.ceo);p('사업자등록번호',d.bizno);p('담당자',d.contact+(d.role?' ('+d.role+')':''));p('연락처',d.phone);p('이메일',d.email);p('인스타그램',d.insta);p('홈페이지',d.site);
     p('카테고리',d.cats);p('입점 희망 제품',d.products?'\n'+d.products:'');p('제품 소개서',d.deck||'메일로 보냄 (m.kwon@8labs.kr)');p('주요 고객층',d.target);
     p('판매 채널',[].concat(d.channels,d.channelEtc?[d.channelEtc]:[]));p('브랜드 소개',d.intro);p('제품 강점',d.strength);p('협력 가능 활동',d.collab);p('희망 입점 시기',d.start);p('문의',d.etc);
