@@ -194,9 +194,9 @@ async function delViewer(e){if(!confirm(e+' 의 보기 권한을 지울까요?')
 function cellModal(s,n){const day=DATA[s]||{},x=(day.slots||{})[n]||{},d=new Date(s+'T00:00');
   const head=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) · ${n}번 자리`;
   if(!isStaff()){if(!x.name)return;openM(`<h3>${head}</h3><div style="font-size:19px;font-weight:800">${esc(x.name)}</div><div class="muted" style="margin-top:4px;font-size:13px">${esc(x.menu||'')}</div><div style="margin-top:10px">운영시간 ${esc(x.time||day.hours||'미정')}</div>${x.pub?`<div style="margin-top:6px">${esc(x.pub)}</div>`:''}<div class="ft"><span class="sp"></span><button onclick="closeM()">닫기</button></div>`);return}
-  const opts=TRUCKS.map(t=>`<option value="${esc(t.id)}" ${x.appId===t.id?'selected':''}>${esc(t.name)}${t.status!=='확정'?' ('+esc(t.status)+')':''}</option>`).join('');
+  const opts=TRUCKS.map(t=>`<option value="${esc(t.id)}" ${x.appId===t.id?'selected':''}>${esc(t.name)}</option>`).join('');
   openM(`<h3>${head}</h3>
-  <label>신청한 업체에서 고르기</label><select id="mApp"><option value="">직접 입력</option>${opts}</select>
+  <label>확정된 업체에서 고르기${TRUCKS.length?'':' <span style="font-weight:400">(확정된 업체가 아직 없어요)</span>'}</label><select id="mApp"><option value="">직접 입력</option>${opts}</select>
   <label>업체명</label><input id="mName" value="${esc(x.name||'')}">
   <label>메뉴</label><input id="mMenu" value="${esc(x.menu||'')}">
   <label>운영시간 (비우면 그날 운영시간)</label><input id="mTime" value="${esc(x.time||'')}" placeholder="예: 12:00~20:00">
@@ -222,9 +222,9 @@ function copyText(){const y=cur.getFullYear(),m=cur.getMonth(),n=new Date(y,m+1,
   navigator.clipboard.writeText(t).then(()=>toast('복사했어요'),()=>prompt('복사해서 쓰세요',t))}
 
 /* ---------- 업체별 일괄 등록 ---------- */
-function bulkModal(){const opts=TRUCKS.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.status!=='확정'?' ('+esc(t.status)+')':''}</option>`).join('');
+function bulkModal(){const opts=TRUCKS.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
   openM(`<h3>업체별 일괄 등록</h3><div class="muted">업체와 자리를 고른 뒤, 달력을 넘기며 날짜를 눌러 한꺼번에 등록해요.</div>
-  <label>신청한 업체에서 고르기</label><select id="bApp"><option value="">직접 입력</option>${opts}</select>
+  <label>확정된 업체에서 고르기${TRUCKS.length?'':' <span style="font-weight:400">(확정된 업체가 아직 없어요)</span>'}</label><select id="bApp"><option value="">직접 입력</option>${opts}</select>
   <label>업체명</label><input id="bName"><label>메뉴</label><input id="bMenu">
   <label>자리</label><select id="bSlot"><option value="auto">빈 자리에 자동으로</option>${SLOTS.map(n=>`<option value="${n}">${n}번 자리</option>`).join('')}</select>
   <label>운영시간 (비우면 그날 운영시간)</label><input id="bTime" placeholder="예: 12:00~20:00">
@@ -288,7 +288,7 @@ function listen(){unsub=FB.fs.onSnapshot(FB.fs.collection(FB.db,COL),sn=>{const 
     if(isStaff())loadPriv().then(render);else render()},e=>{console.error(e);toast('일정을 불러오지 못했어요')});
   if(isStaff())unsubV=FB.fs.onSnapshot(FB.fs.collection(FB.db,VIEW),sn=>{VIEWERS=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>a.id.localeCompare(b.id));if(view==='viewers')render()},()=>{})}
 async function loadPriv(){try{await Promise.all(Object.keys(DATA).map(async s=>{const r=await FB.fs.getDoc(FB.fs.doc(FB.db,COL,s,'private','memo'));if(r.exists()){Object.entries(r.data().slots||{}).forEach(([n,v])=>{if(DATA[s].slots[n])Object.assign(DATA[s].slots[n],v)})}}))}catch(e){}}
-async function loadTrucks(){try{const sn=await FB.fs.getDocs(FB.fs.collection(FB.db,APPS));TRUCKS=sn.docs.map(d=>{const x=d.data(),D=x.data||{};return{id:d.id,name:D.biz||'(이름 없음)',menu:D.menu||'',status:x.status||'접수'}}).filter(t=>t.status!=='거절').sort((a,b)=>(a.status==='확정'?0:1)-(b.status==='확정'?0:1)||a.name.localeCompare(b.name))}catch(e){TRUCKS=[]}}
+async function loadTrucks(){try{const sn=await FB.fs.getDocs(FB.fs.collection(FB.db,APPS));TRUCKS=sn.docs.map(d=>{const x=d.data(),D=x.data||{};return{id:d.id,name:D.biz||'(이름 없음)',menu:D.menu||'',status:x.status||'접수'}}).filter(t=>t.status==='확정').sort((a,b)=>a.name.localeCompare(b.name))}catch(e){TRUCKS=[]}}
 async function decideRole(){stopAll();role='';
   if(!user){render();return}
   if(user.email===OWNER)role='owner';
