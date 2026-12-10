@@ -77,8 +77,8 @@ input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:9p
 .auth .links a{color:var(--sub);font-size:12px;cursor:pointer;text-decoration:underline}
 .vw{padding:16px}
 .vw h3{margin:0 0 4px;font-size:16px}
-.vadd{display:grid;grid-template-columns:2fr 1.4fr auto;gap:8px;margin:14px 0}
-.vrow{display:grid;grid-template-columns:2fr 1.4fr auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.vadd{display:grid;grid-template-columns:2fr 1.4fr 120px auto;gap:8px;margin:14px 0}
+.vrow{display:grid;grid-template-columns:2fr 1.4fr 120px auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .vrow b{word-break:break-all}
 @media(max-width:600px){.vadd,.vrow{grid-template-columns:1fr}}
 .sum{margin-top:14px;padding:14px}
@@ -107,7 +107,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const todayS=ymd(new Date());
-const isStaff=()=>role==='owner';
+const isOwner=()=>role==='owner';
+const isStaff=()=>role==='owner'||role==='editor';
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2000)}
 function openM(h){$('modal').innerHTML=h;$('mbg').classList.add('on')}
 function closeM(){$('mbg').classList.remove('on')}
@@ -117,8 +118,8 @@ $('mbg').onclick=e=>{if(e.target.id==='mbg')closeM()};
 function render(){renderWho();
   if(!demo&&!user)return renderAuth();
   if(!demo&&!role)return renderNoAccess();
-  const tabs=isStaff()?`<button class="tab ${view==='cal'?'on':''}" data-v="cal">달력</button><button class="tab ${view==='viewers'?'on':''}" data-v="viewers">볼 수 있는 사람 관리</button>`:'';
-  if(view==='viewers'&&isStaff()){$('app').innerHTML=`<div class="bar">${tabs}</div>${viewersHTML()}`;return}
+  const tabs=isOwner()?`<button class="tab ${view==='cal'?'on':''}" data-v="cal">달력</button><button class="tab ${view==='viewers'?'on':''}" data-v="viewers">사람·권한 관리</button>`:'';
+  if(view==='viewers'&&isOwner()){$('app').innerHTML=`<div class="bar">${tabs}</div>${viewersHTML()}`;return}
   $('app').innerHTML=`<div class="bar">${tabs}${tabs?'<span style="width:10px"></span>':''}
     <button id="prev" aria-label="이전 달">‹</button><h2>${cur.getFullYear()}.${pad(cur.getMonth()+1)}</h2><button id="next" aria-label="다음 달">›</button><button id="today">이번 달</button>
     <span class="sp"></span>${isStaff()&&!bulk?'<button class="pri" id="bulkGo">업체별 일괄 등록</button><button id="cpy">이번 달 일정 글로 복사</button>':''}</div>${bulk?bulkBar():''}
@@ -153,7 +154,7 @@ function sumHTML(){if(!isStaff())return '';const p=cur.getFullYear()+'-'+pad(cur
 function renderWho(){const w=$('who');
   if(demo){w.innerHTML='<span>미리보기 (저장 안 됨)</span>';return}
   if(!user){w.innerHTML='';return}
-  w.innerHTML=`<span>${esc(user.email)}${isStaff()?' · 관리자':role==='viewer'?' · 보기 권한':''}</span><button id="lo">로그아웃</button>`;
+  w.innerHTML=`<span>${esc(user.email)}${isOwner()?' · 관리자':role==='editor'?' · 수정 권한':role==='viewer'?' · 보기 권한':''}</span><button id="lo">로그아웃</button>`;
   $('lo').onclick=()=>FB.au.signOut(FB.auth)}
 
 /* ---------- 로그인 ---------- */
@@ -177,15 +178,17 @@ function renderNoAccess(){const v=user.emailVerified;
   $('rc').onclick=async()=>{await user.reload();await user.getIdToken(true);user=FB.auth.currentUser;await decideRole()}}
 
 /* ---------- 보는 사람 관리 ---------- */
-function viewersHTML(){return `<div class="card vw"><h3>볼 수 있는 사람</h3>
-  <div class="muted">여기 등록한 이메일로 계정을 만들고 이메일 인증을 마친 사람만 스케줄을 볼 수 있어요. 보기만 되고 수정은 관리자만 할 수 있어요.</div>
-  <div class="vadd"><input id="vE" type="email" placeholder="이메일 (예: truck@naver.com)"><input id="vM" placeholder="메모 (예: 성수버거 사장님)" maxlength="60"><button class="pri" id="vAdd">추가</button></div>
-  ${VIEWERS.length?VIEWERS.map(v=>`<div class="vrow"><b>${esc(v.id)}</b><span class="muted">${esc(v.memo||'')}</span><button data-vdel="${esc(v.id)}">삭제</button></div>`).join(''):'<div class="muted" style="padding:10px 0;border-top:1px solid var(--line)">아직 등록한 사람이 없어요.</div>'}
+function viewersHTML(){return `<div class="card vw"><h3>사람·권한 관리</h3>
+  <div class="muted">여기 등록한 이메일로 계정을 만들고 이메일 인증을 마친 사람만 들어올 수 있어요. <b>보기만</b>은 달력만 보고, <b>수정 가능</b>은 업체 배정·일괄 등록·운영시간까지 할 수 있어요. 사람 추가·삭제는 상우님 계정만 할 수 있어요.</div>
+  <div class="vadd"><input id="vE" type="email" placeholder="이메일 (예: truck@naver.com)"><input id="vM" placeholder="메모 (예: OO부동산)" maxlength="60"><select id="vR"><option value="view">보기만</option><option value="edit">수정 가능</option></select><button class="pri" id="vAdd">추가</button></div>
+  ${VIEWERS.length?VIEWERS.map(v=>`<div class="vrow"><b>${esc(v.id)}</b><span class="muted">${esc(v.memo||'')}</span><select data-vrole="${esc(v.id)}"><option value="view" ${v.role!=='edit'?'selected':''}>보기만</option><option value="edit" ${v.role==='edit'?'selected':''}>수정 가능</option></select><button data-vdel="${esc(v.id)}">삭제</button></div>`).join(''):'<div class="muted" style="padding:10px 0;border-top:1px solid var(--line)">아직 등록한 사람이 없어요.</div>'}
   <div class="muted" style="margin-top:12px">보내 줄 주소: <b>${esc(location.href.split('#')[0].split('?')[0])}</b> → "처음이면 계정 만들기"로 가입 → 인증 메일 확인</div></div>`}
-async function addViewer(){const e=$('vE').value.trim().toLowerCase(),m=$('vM').value.trim();
+async function addViewer(){const e=$('vE').value.trim().toLowerCase(),m=$('vM').value.trim(),ro=$('vR').value;
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('이메일을 확인해 주세요');return}
-  if(demo){VIEWERS.push({id:e,memo:m});render();return}
-  try{await FB.fs.setDoc(FB.fs.doc(FB.db,VIEW,e),{addedAt:FB.fs.serverTimestamp(),memo:m});toast('추가했어요')}catch(err){toast('추가하지 못했어요')}}
+  if(demo){VIEWERS.push({id:e,memo:m,role:ro});render();return}
+  try{await FB.fs.setDoc(FB.fs.doc(FB.db,VIEW,e),{addedAt:FB.fs.serverTimestamp(),memo:m,role:ro});toast('추가했어요')}catch(err){toast('추가하지 못했어요')}}
+async function setRole(e,ro){const v=VIEWERS.find(x=>x.id===e);if(demo){v.role=ro;toast('바꿨어요');return}
+  try{await FB.fs.setDoc(FB.fs.doc(FB.db,VIEW,e),{addedAt:v.addedAt||FB.fs.serverTimestamp(),memo:v.memo||'',role:ro});toast(ro==='edit'?'수정 가능으로 바꿨어요':'보기만으로 바꿨어요')}catch(err){toast('바꾸지 못했어요')}}
 async function delViewer(e){if(!confirm(e+' 의 보기 권한을 지울까요?'))return;
   if(demo){VIEWERS=VIEWERS.filter(v=>v.id!==e);render();return}
   try{await FB.fs.deleteDoc(FB.fs.doc(FB.db,VIEW,e));toast('지웠어요')}catch(err){toast('지우지 못했어요')}}
@@ -272,6 +275,7 @@ async function writeDay(s,day){
 function saveSlot(s,n,v){const day=JSON.parse(JSON.stringify(DATA[s]||{}));day.slots=day.slots||{};if(v)day.slots[n]=v;else delete day.slots[n];put(s,day)}
 function saveDay(s,v){const day=JSON.parse(JSON.stringify(DATA[s]||{}));Object.assign(day,v);put(s,day)}
 
+document.addEventListener('change',e=>{const t=e.target.closest('[data-vrole]');if(t)setRole(t.dataset.vrole,t.value)});
 document.addEventListener('click',e=>{
   if(bulk){const pk=e.target.closest('[data-pk]');if(pk&&!e.target.closest('.bulk')){togglePick(pk.dataset.pk);return}}
   const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
@@ -286,20 +290,20 @@ function listen(){unsub=FB.fs.onSnapshot(FB.fs.collection(FB.db,COL),sn=>{const 
     sn.docs.forEach(d=>{const x=d.data();DATA[d.id]={hours:x.hours||'',note:x.note||'',off:!!x.off,slots:{}};
       Object.entries(x.slots||{}).forEach(([n,v])=>{const o=(keep[d.id]&&keep[d.id].slots&&keep[d.id].slots[n])||{};DATA[d.id].slots[n]=Object.assign({memo:o.memo||'',appId:o.appId||''},v)})});
     if(isStaff())loadPriv().then(render);else render()},e=>{console.error(e);toast('일정을 불러오지 못했어요')});
-  if(isStaff())unsubV=FB.fs.onSnapshot(FB.fs.collection(FB.db,VIEW),sn=>{VIEWERS=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>a.id.localeCompare(b.id));if(view==='viewers')render()},()=>{})}
+  if(isOwner())unsubV=FB.fs.onSnapshot(FB.fs.collection(FB.db,VIEW),sn=>{VIEWERS=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>a.id.localeCompare(b.id));if(view==='viewers')render()},()=>{})}
 async function loadPriv(){try{await Promise.all(Object.keys(DATA).map(async s=>{const r=await FB.fs.getDoc(FB.fs.doc(FB.db,COL,s,'private','memo'));if(r.exists()){Object.entries(r.data().slots||{}).forEach(([n,v])=>{if(DATA[s].slots[n])Object.assign(DATA[s].slots[n],v)})}}))}catch(e){}}
 async function loadTrucks(){try{const sn=await FB.fs.getDocs(FB.fs.collection(FB.db,APPS));TRUCKS=sn.docs.map(d=>{const x=d.data(),D=x.data||{};return{id:d.id,name:D.biz||'(이름 없음)',menu:D.menu||'',status:x.status||'접수'}}).filter(t=>t.status==='확정').sort((a,b)=>a.name.localeCompare(b.name))}catch(e){TRUCKS=[]}}
 async function decideRole(){stopAll();role='';
   if(!user){render();return}
   if(user.email===OWNER)role='owner';
-  else if(user.emailVerified){try{const r=await FB.fs.getDoc(FB.fs.doc(FB.db,VIEW,user.email.toLowerCase()));if(r.exists())role='viewer'}catch(e){}}
+  else if(user.emailVerified){try{const r=await FB.fs.getDoc(FB.fs.doc(FB.db,VIEW,user.email.toLowerCase()));if(r.exists())role=r.data().role==='edit'?'editor':'viewer'}catch(e){}}
   if(role){listen();if(isStaff())loadTrucks()}
   render()}
-function demoData(){demo=true;role=/[?&]edit/.test(location.search)?'owner':'viewer';user=null;
+function demoData(){demo=true;role=/[?&]edit($|&)/.test(location.search)?'owner':/[?&]editor/.test(location.search)?'editor':'viewer';user=null;
   const t=new Date(),y=t.getFullYear(),m=t.getMonth(),N=['성수버거','타코하우스','크레페앤','불고기라이스','스무디트럭'],M=['수제버거·감자튀김','멕시칸 타코','크레페·커피','불고기덮밥','과일 스무디'];
   for(let i=1;i<=31;i++){const d=new Date(y,m,i);if(d.getMonth()!==m||d.getDay()%6)continue;const s=ymd(d);DATA[s]={hours:'12:00~20:00',slots:{}};SLOTS.forEach((n,k)=>{if((i+k)%4)DATA[s].slots[n]={name:N[(k+i)%5],menu:M[(k+i)%5]}})}
   const s3=ymd(new Date(y,m,24));DATA[s3]={hours:'',note:'크리스마스이브 특별 운영',slots:{1:{name:'크레페앤',menu:'크레페·커피'},2:{name:'성수버거',menu:'수제버거'}}};
-  TRUCKS=N.map((n,i)=>({id:'t'+i,name:n,menu:M[i],status:'확정'}));VIEWERS=[{id:'truck1@naver.com',memo:'성수버거 사장님'}];
+  TRUCKS=N.map((n,i)=>({id:'t'+i,name:n,menu:M[i],status:'확정'}));VIEWERS=[{id:'store@naver.com',memo:'OO부동산',role:'view'},{id:'staff@8labs.kr',memo:'성수 매니저',role:'edit'}];
   if(/[?&]viewers/.test(location.search))view='viewers';render()}
 render();
 Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]).then(m=>{
