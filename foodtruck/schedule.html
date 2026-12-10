@@ -3,167 +3,219 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>푸드트럭 스케줄 · 에이트성수</title>
 <style>
-:root{--ink:#17171b;--sub:#6d6d76;--line:#e2e1dc;--bg:#f4f3f0;--card:#fff;--acc:#ff5a1f;--accl:#fff1ea;--ok:#1f8a4c}
+:root{--ink:#17171b;--sub:#6d6d76;--line:#e2e1dc;--bg:#f4f3f0;--card:#fff;--acc:#ff5a1f;--accl:#fff1ea}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:14px;line-height:1.5;word-break:keep-all}
-header{background:var(--ink);color:#fff;padding:22px 20px 20px}
+header{background:var(--ink);color:#fff;padding:20px 20px 18px}
+header .in{max-width:1200px;margin:0 auto;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
 header .k{color:var(--acc);font-size:12px;font-weight:800;letter-spacing:.18em}
-header h1{margin:4px 0 2px;font-size:24px;letter-spacing:-.5px}
-header p{margin:0;color:#b9b9c0;font-size:13px}
-.wrap{max-width:1100px;margin:0 auto}
-main{max-width:1100px;margin:0 auto;padding:16px 14px 60px}
+header h1{margin:4px 0 0;font-size:23px;letter-spacing:-.5px}
+header .who{margin-left:auto;font-size:12px;color:#b9b9c0;display:flex;gap:8px;align-items:center}
+header .who button{background:transparent;color:#fff;border-color:#55555d;padding:4px 10px}
+main{max-width:1200px;margin:0 auto;padding:16px 14px 60px}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.bar h2{margin:0 6px;font-size:20px;min-width:110px;text-align:center}
+.bar h2{margin:0 4px;font-size:21px;min-width:96px;text-align:center}
 .sp{flex:1}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;color:var(--ink)}
 button:hover{border-color:#bbb}
 .pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
-.chip{font-size:12px;padding:5px 10px;border-radius:99px}
-.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tab{border-radius:99px;padding:6px 14px;font-size:13px}.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .muted{color:var(--sub);font-size:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-table{width:100%;border-collapse:collapse;table-layout:fixed}
-th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
-th{background:#fafaf8;font-size:12px;color:var(--sub);font-weight:700;white-space:nowrap}
-th.d,td.d{width:120px}
-td.d b{font-size:15px}
-td.d .w{font-size:12px;font-weight:700;margin-left:4px}
-.sat .w{color:#2563eb}.sun .w{color:#dc2626}
-tr.past td{opacity:.45}
-tr.today td{background:#fffaf6}
-.cell{min-height:44px;border-radius:9px;padding:7px 9px}
-.cell.has{background:var(--accl);border:1px solid #ffd3bf}
-.cell.has b{display:block;font-size:13.5px}
-.cell.has span{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cell.empty{color:#bdbdc4;font-size:12px;border:1px dashed #e4e3df}
-.cell.off{background:#f1f0ec;color:#9a9aa2;font-size:12px}
-.ed .cell{cursor:pointer}.ed .cell:hover{outline:2px solid var(--acc)}
-.dnote{font-size:12px;color:var(--sub);margin-top:2px}
-.ed td.d{cursor:pointer}
-.legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 2px 0;font-size:12px;color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%;background:#fff}
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--line);gap:1px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cal .h{background:#fafaf8;text-align:center;font-size:12px;font-weight:700;color:var(--sub);padding:7px 0}
+.cal .h.sun{color:#dc2626}.cal .h.sat{color:#2563eb}
+.day{background:#fff;min-height:150px;padding:6px 6px 7px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.day.out{background:#f7f6f3}.day.out>*{visibility:hidden}
+.day.past{background:#fbfbfa}.day.past .sl{opacity:.5}
+.day.today{box-shadow:inset 0 0 0 2px var(--acc)}
+.dh{display:flex;align-items:baseline;gap:5px;min-width:0}
+.dh b{font-size:14px}.sun .dh b{color:#dc2626}.sat .dh b{color:#2563eb}
+.dh small{font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dnote{font-size:10.5px;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl{display:flex;gap:5px;align-items:center;border-radius:6px;padding:2px 5px;font-size:12px;min-height:21px;min-width:0;cursor:pointer;border:1px solid transparent}
+.sl i{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:#c9c8c2;border-radius:4px;width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.sl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl.has{background:var(--accl);border-color:#ffd9c7}.sl.has i{background:var(--acc)}.sl.has span{font-weight:700}
+.sl.empty span{color:#c4c3bd}
+.sl:hover{border-color:var(--acc)}
+.offd{flex:1;display:flex;align-items:center;justify-content:center;color:#9a9aa2;font-size:12px;background:#f1f0ec;border-radius:6px}
+.ed .dh{cursor:pointer}
+/* list (mobile) */
 #lst{display:none}
-.mcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
-.mcard h3{margin:0 0 8px;font-size:15px}
-.mcard .sl{display:grid;grid-template-columns:52px 1fr;gap:6px;align-items:start;margin-top:6px}
-.mcard .sl em{font-style:normal;font-size:12px;color:var(--sub);padding-top:8px}
-@media(max-width:760px){#tblw{display:none}#lst{display:block}header h1{font-size:20px}}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.mcard h3{margin:0 0 6px;font-size:15px}
+.mcard .sl{font-size:13.5px;min-height:28px;padding:4px 8px;margin-top:3px}
+@media(max-width:760px){#calw{display:none}#lst{display:block}header h1{font-size:19px}}
+.legend{margin:10px 2px 0;font-size:12px;color:var(--sub)}
+/* modal */
 #mbg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:6vh 12px;z-index:50;overflow:auto}
 #mbg.on{display:flex}
 #modal{background:#fff;border-radius:14px;width:100%;max-width:460px;padding:18px 18px 14px}
 #modal h3{margin:0 0 12px;font-size:17px}
 #modal label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin:10px 0 4px}
-#modal input,#modal select,#modal textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
-#modal .ft{display:flex;gap:8px;margin-top:16px}
+.ft{display:flex;gap:8px;margin-top:16px;align-items:center}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:60}
 #toast.on{opacity:1}
-.login{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.login input{font:inherit;border:1px solid var(--line);border-radius:9px;padding:7px 10px;width:180px}
-#stat{font-size:12px}
+/* auth & admin */
+.auth{max-width:380px;margin:40px auto;padding:22px}
+.auth h2{margin:0 0 4px;font-size:19px}
+.auth label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin:12px 0 4px}
+.auth .pri{width:100%;margin-top:16px;padding:10px}
+.auth .links{display:flex;justify-content:space-between;margin-top:12px}
+.auth .links a{color:var(--sub);font-size:12px;cursor:pointer;text-decoration:underline}
+.vw{padding:16px}
+.vw h3{margin:0 0 4px;font-size:16px}
+.vadd{display:grid;grid-template-columns:2fr 1.4fr auto;gap:8px;margin:14px 0}
+.vrow{display:grid;grid-template-columns:2fr 1.4fr auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.vrow b{word-break:break-all}
+@media(max-width:600px){.vadd,.vrow{grid-template-columns:1fr}}
 .sum{margin-top:14px;padding:14px}
 .sum h3{margin:0 0 8px;font-size:14px}
-.sum table td,.sum table th{padding:6px 8px}
+.sum .r{display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <div class="k">EIGHT SEONGSU · FOOD TRUCK</div>
-  <h1>에이트성수 푸드트럭 스케줄</h1>
-  <p>마당 푸드트럭 자리별 운영 일정입니다. 일정은 사정에 따라 바뀔 수 있어요.</p>
+<header><div class="in">
+  <div><div class="k">EIGHT SEONGSU · FOOD TRUCK</div><h1>에이트성수 푸드트럭 스케줄</h1></div>
+  <div class="who" id="who"></div>
 </div></header>
-<main>
-  <div class="bar">
-    <button id="prev" aria-label="이전 달">‹</button><h2 id="mt"></h2><button id="next" aria-label="다음 달">›</button>
-    <button id="today">이번 달</button>
-    <button class="chip on" data-f="we">주말만</button><button class="chip" data-f="all">매일</button>
-    <span class="sp"></span>
-    <span id="stat" class="muted"></span>
-  </div>
-  <div id="adminBar" class="bar" style="display:none"></div>
-  <div id="tblw" class="card"></div>
-  <div id="lst"></div>
-  <div class="legend"><span>칸을 누르면 자세히 볼 수 있어요.</span><span id="lgEd"></span></div>
-  <div id="sum"></div>
-  <div class="bar" style="margin-top:22px"><span class="sp"></span><span id="loginBox" class="login"></span></div>
-</main>
+<main id="app"></main>
 <div id="mbg"><div id="modal"></div></div>
 <div id="toast"></div>
 <script>
 const CFG={apiKey:"AIzaSyD1LHBaYbxaHfZTOQwZrYqDoNNcJkq-Z_8",authDomain:"promptmarket-c3c3a.firebaseapp.com",projectId:"promptmarket-c3c3a",storageBucket:"promptmarket-c3c3a.firebasestorage.app",messagingSenderId:"235384803267",appId:"1:235384803267:web:ae44b6158c6ce31ebe3776"};
 const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
-const COL='ft_schedule',APPS='ft_applications';
-const SLOTS=[1,2,3,4,5];               // 마당 푸드트럭 자리 (A35~A39)
+const OWNER='8_beauty@naver.com',COL='ft_schedule',APPS='ft_applications',VIEW='ft_viewers';
+const SLOTS=[1,2,3,4,5];   // 마당 푸드트럭 자리 (A35~A39)
 const WD=['일','월','화','수','목','금','토'];
-let FB=null,user=null,isStaff=false,DATA={},TRUCKS=[],cur=new Date(),filt='we',demo=false;
+let FB=null,user=null,role='',DATA={},TRUCKS=[],VIEWERS=[],cur=new Date(),view='cal',demo=false,unsub=null,unsubV=null,authMode='in';
 cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const todayS=ymd(new Date());
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
-function days(){const y=cur.getFullYear(),m=cur.getMonth(),n=new Date(y,m+1,0).getDate(),r=[];
-  for(let i=1;i<=n;i++){const d=new Date(y,m,i),s=ymd(d),w=d.getDay(),has=DATA[s]&&(Object.keys(DATA[s].slots||{}).length||DATA[s].off||DATA[s].note);
-    if(filt==='all'||w===0||w===6||has)r.push({d,s,w})}return r}
-function cellHTML(s,n){const day=DATA[s]||{},x=(day.slots||{})[n];
-  if(day.off)return `<div class="cell off" data-c="${s}|${n}">휴무</div>`;
-  if(x&&x.name)return `<div class="cell has" data-c="${s}|${n}"><b>${esc(x.name)}</b><span>${esc(x.menu||'')}</span>${x.time?`<span>${esc(x.time)}</span>`:''}</div>`;
-  return `<div class="cell empty" data-c="${s}|${n}">${isStaff?'+ 배정':'비어 있음'}</div>`}
-function render(){
-  $('mt').textContent=cur.getFullYear()+'.'+pad(cur.getMonth()+1);
-  const D=days();
-  const rowCls=x=>[x.w===6?'sat':x.w===0?'sun':'',x.s<todayS?'past':'',x.s===todayS?'today':''].join(' ');
-  $('tblw').innerHTML=`<table class="${isStaff?'ed':''}"><thead><tr><th class="d">날짜</th>${SLOTS.map(n=>`<th>${n}번 자리</th>`).join('')}</tr></thead><tbody>${D.length?D.map(x=>{const day=DATA[x.s]||{};return `<tr class="${rowCls(x)}"><td class="d" data-day="${x.s}"><b>${x.d.getMonth()+1}/${x.d.getDate()}</b><span class="w">${WD[x.w]}</span>${day.hours?`<div class="dnote">${esc(day.hours)}</div>`:''}${day.note?`<div class="dnote">${esc(day.note)}</div>`:''}</td>${SLOTS.map(n=>`<td>${cellHTML(x.s,n)}</td>`).join('')}</tr>`}).join(''):`<tr><td colspan="6" class="muted">이 달에는 일정이 없어요.</td></tr>`}</tbody></table>`;
-  $('lst').innerHTML=D.map(x=>{const day=DATA[x.s]||{};return `<div class="mcard ${rowCls(x)} ${isStaff?'ed':''}"><h3 data-day="${x.s}">${x.d.getMonth()+1}/${x.d.getDate()} <span class="w" style="color:${x.w===6?'#2563eb':x.w===0?'#dc2626':'inherit'}">${WD[x.w]}</span> <span class="muted">${esc(day.hours||'')} ${esc(day.note||'')}</span></h3>${SLOTS.map(n=>`<div class="sl"><em>${n}번</em>${cellHTML(x.s,n)}</div>`).join('')}</div>`}).join('')||'<div class="muted">이 달에는 일정이 없어요.</div>';
-  $('lgEd').textContent=isStaff?'관리자: 칸을 눌러 배정·수정, 날짜를 눌러 운영시간·휴무를 정해요.':'';
-  document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===filt));
-  renderAdmin();renderSum();renderLogin()}
-function renderSum(){if(!isStaff){$('sum').innerHTML='';return}
-  const y=cur.getFullYear(),m=pad(cur.getMonth()+1),C={};
-  Object.entries(DATA).forEach(([s,day])=>{if(!s.startsWith(y+'-'+m)||day.off)return;Object.values(day.slots||{}).forEach(x=>{if(x&&x.name)C[x.name]=(C[x.name]||0)+1})});
-  const E=Object.entries(C).sort((a,b)=>b[1]-a[1]);
-  $('sum').innerHTML=`<div class="card sum"><h3>이번 달 업체별 운영일 (관리자만 보임)</h3>${E.length?`<table><tbody>${E.map(([k,v])=>`<tr><td>${esc(k)}</td><td style="width:80px;text-align:right"><b>${v}</b>일</td></tr>`).join('')}</tbody></table>`:'<div class="muted">아직 배정이 없어요.</div>'}</div>`}
-function renderAdmin(){const b=$('adminBar');if(!isStaff){b.style.display='none';return}
-  b.style.display='flex';b.innerHTML=`<b style="color:var(--acc)">관리자 모드</b><span class="muted">${esc(user.email)}</span><span class="sp"></span><button id="cpy">이번 달 일정 글로 복사</button><button id="addDay">평일 날짜 추가</button>`;
-  $('cpy').onclick=copyText;$('addDay').onclick=()=>dayModal('',true)}
-function renderLogin(){const L=$('loginBox');
-  if(demo){L.innerHTML='<span class="muted">미리보기 모드 (저장 안 됨)</span>';return}
-  if(user){L.innerHTML=`<span class="muted">${esc(user.email)}</span><button id="lo">로그아웃</button>`;$('lo').onclick=()=>FB.au.signOut(FB.auth);return}
-  L.innerHTML=`<span class="muted">관리자</span><input id="em" type="email" placeholder="이메일"><input id="pw" type="password" placeholder="비밀번호"><button id="li">로그인</button>`;
-  $('li').onclick=()=>FB.au.signInWithEmailAndPassword(FB.auth,$('em').value.trim(),$('pw').value).catch(()=>toast('로그인하지 못했어요'))}
-function copyText(){const y=cur.getFullYear(),m=cur.getMonth();let t=`[에이트성수 푸드트럭 ${m+1}월 일정]\n`;
-  days().forEach(x=>{const day=DATA[x.s]||{};if(day.off){t+=`\n${m+1}/${x.d.getDate()}(${WD[x.w]}) 휴무\n`;return}
-    const L=SLOTS.map(n=>{const v=(day.slots||{})[n];return v&&v.name?`  ${n}번 ${v.name}${v.time?' '+v.time:''}`:''}).filter(Boolean);
-    if(L.length)t+=`\n${m+1}/${x.d.getDate()}(${WD[x.w]})${day.hours?' '+day.hours:''}\n`+L.join('\n')+'\n'});
-  navigator.clipboard.writeText(t).then(()=>toast('복사했어요'),()=>{prompt('복사해서 쓰세요',t)})}
+const isStaff=()=>role==='owner';
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2000)}
 function openM(h){$('modal').innerHTML=h;$('mbg').classList.add('on')}
 function closeM(){$('mbg').classList.remove('on')}
 $('mbg').onclick=e=>{if(e.target.id==='mbg')closeM()};
+
+/* ---------- 화면 ---------- */
+function render(){renderWho();
+  if(!demo&&!user)return renderAuth();
+  if(!demo&&!role)return renderNoAccess();
+  const tabs=isStaff()?`<button class="tab ${view==='cal'?'on':''}" data-v="cal">달력</button><button class="tab ${view==='viewers'?'on':''}" data-v="viewers">볼 수 있는 사람 관리</button>`:'';
+  if(view==='viewers'&&isStaff()){$('app').innerHTML=`<div class="bar">${tabs}</div>${viewersHTML()}`;return}
+  $('app').innerHTML=`<div class="bar">${tabs}${tabs?'<span style="width:10px"></span>':''}
+    <button id="prev" aria-label="이전 달">‹</button><h2>${cur.getFullYear()}.${pad(cur.getMonth()+1)}</h2><button id="next" aria-label="다음 달">›</button><button id="today">이번 달</button>
+    <span class="sp"></span>${isStaff()?'<button id="cpy">이번 달 일정 글로 복사</button>':''}</div>
+    <div id="calw">${calHTML()}</div><div id="lst">${listHTML()}</div>
+    <div class="legend">${isStaff()?'칸(1~5번)을 누르면 업체를 배정·수정하고, 날짜 숫자를 누르면 운영시간·휴무를 정해요.':'칸을 누르면 업체 정보를 볼 수 있어요. 일정은 사정에 따라 바뀔 수 있어요.'}</div>
+    ${sumHTML()}`;
+  $('prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};
+  $('next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
+  $('today').onclick=()=>{const t=new Date();cur=new Date(t.getFullYear(),t.getMonth(),1);render()};
+  if($('cpy'))$('cpy').onclick=copyText}
+function slHTML(s,n){const x=((DATA[s]||{}).slots||{})[n];
+  return x&&x.name?`<div class="sl has" data-c="${s}|${n}" title="${esc(x.name+(x.menu?' · '+x.menu:''))}"><i>${n}</i><span>${esc(x.name)}</span></div>`
+    :`<div class="sl empty" data-c="${s}|${n}"><i>${n}</i><span>${isStaff()?'+ 배정':'—'}</span></div>`}
+function dayInner(s,d){const day=DATA[s]||{};
+  return `<div class="dh" data-day="${s}"><b>${d.getDate()}</b><small>${esc(day.hours||'')}</small></div>${day.note?`<div class="dnote">${esc(day.note)}</div>`:''}${day.off?'<div class="offd">휴무</div>':SLOTS.map(n=>slHTML(s,n)).join('')}`}
+function calHTML(){const y=cur.getFullYear(),m=cur.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+  let h=WD.map((w,i)=>`<div class="h ${i===0?'sun':i===6?'sat':''}">${w}</div>`).join('');
+  const cells=Math.ceil((first+n)/7)*7;
+  for(let i=0;i<cells;i++){const dn=i-first+1;if(dn<1||dn>n){h+='<div class="day out"></div>';continue}
+    const d=new Date(y,m,dn),s=ymd(d),w=d.getDay();
+    h+=`<div class="day ${w===0?'sun':w===6?'sat':''} ${s<todayS?'past':''} ${s===todayS?'today':''}">${dayInner(s,d)}</div>`}
+  return `<div class="cal ${isStaff()?'ed':''}">${h}</div>`}
+function listHTML(){const y=cur.getFullYear(),m=cur.getMonth(),n=new Date(y,m+1,0).getDate();let h='';
+  for(let i=1;i<=n;i++){const d=new Date(y,m,i),s=ymd(d),w=d.getDay(),day=DATA[s]||{},has=Object.keys(day.slots||{}).length||day.off||day.note;
+    if(!(w===0||w===6||has))continue;
+    h+=`<div class="mcard ${w===0?'sun':w===6?'sat':''} ${isStaff()?'ed':''}"><h3 data-day="${s}">${m+1}/${i} <span style="color:${w===6?'#2563eb':w===0?'#dc2626':'inherit'}">${WD[w]}</span> <span class="muted">${esc(day.hours||'')} ${esc(day.note||'')}</span></h3>${day.off?'<div class="offd" style="padding:8px">휴무</div>':SLOTS.map(k=>slHTML(s,k)).join('')}</div>`}
+  return (h||'<div class="muted">이 달에는 일정이 없어요.</div>')+(isStaff()?'<div class="muted" style="margin-top:6px">평일 일정은 PC 달력에서 날짜를 눌러 추가하세요.</div>':'')}
+function sumHTML(){if(!isStaff())return '';const p=cur.getFullYear()+'-'+pad(cur.getMonth()+1),C={};
+  Object.entries(DATA).forEach(([s,day])=>{if(!s.startsWith(p)||day.off)return;Object.values(day.slots||{}).forEach(x=>{if(x&&x.name)C[x.name]=(C[x.name]||0)+1})});
+  const E=Object.entries(C).sort((a,b)=>b[1]-a[1]);
+  return `<div class="card sum"><h3>이번 달 업체별 운영일 <span class="muted">관리자만 보임</span></h3>${E.length?E.map(([k,v])=>`<div class="r"><span>${esc(k)}</span><b>${v}일</b></div>`).join(''):'<div class="muted">아직 배정이 없어요.</div>'}</div>`}
+function renderWho(){const w=$('who');
+  if(demo){w.innerHTML='<span>미리보기 (저장 안 됨)</span>';return}
+  if(!user){w.innerHTML='';return}
+  w.innerHTML=`<span>${esc(user.email)}${isStaff()?' · 관리자':role==='viewer'?' · 보기 권한':''}</span><button id="lo">로그아웃</button>`;
+  $('lo').onclick=()=>FB.au.signOut(FB.auth)}
+
+/* ---------- 로그인 ---------- */
+function renderAuth(){const M={in:['로그인','로그인'],up:['계정 만들기','계정 만들기'],re:['비밀번호 재설정','재설정 메일 보내기']}[authMode];
+  $('app').innerHTML=`<div class="card auth"><h2>${M[0]}</h2><div class="muted">관리자가 등록한 이메일만 스케줄을 볼 수 있어요.</div>
+    <label>이메일</label><input id="aE" type="email" autocomplete="email">
+    ${authMode!=='re'?`<label>비밀번호 ${authMode==='up'?'(6자 이상)':''}</label><input id="aP" type="password" autocomplete="${authMode==='up'?'new-password':'current-password'}">`:''}
+    <button class="pri" id="aGo">${M[1]}</button>
+    <div class="links">${authMode!=='in'?'<a data-am="in">로그인으로</a>':'<a data-am="up">처음이면 계정 만들기</a>'}${authMode!=='re'?'<a data-am="re">비밀번호를 잊었어요</a>':''}</div></div>`;
+  document.querySelectorAll('[data-am]').forEach(a=>a.onclick=()=>{authMode=a.dataset.am;render()});
+  $('aGo').onclick=async()=>{const e=$('aE').value.trim(),p=$('aP')?$('aP').value:'';if(!e){toast('이메일을 적어 주세요');return}
+    try{if(authMode==='in')await FB.au.signInWithEmailAndPassword(FB.auth,e,p);
+      else if(authMode==='up'){const c=await FB.au.createUserWithEmailAndPassword(FB.auth,e,p);await FB.au.sendEmailVerification(c.user);toast('인증 메일을 보냈어요')}
+      else{await FB.au.sendPasswordResetEmail(FB.auth,e);toast('재설정 메일을 보냈어요');authMode='in';render()}}
+    catch(err){const c=err.code||'';toast(c.includes('email-already')?'이미 가입된 이메일이에요. 로그인해 주세요':c.includes('weak-password')?'비밀번호를 6자 이상으로 해 주세요':c.includes('invalid')||c.includes('wrong')||c.includes('not-found')?'이메일 또는 비밀번호를 확인해 주세요':'처리하지 못했어요')}}}
+function renderNoAccess(){const v=user.emailVerified;
+  $('app').innerHTML=`<div class="card auth"><h2>볼 수 있는 권한이 없어요</h2>
+    <p style="margin:10px 0">${v?`<b>${esc(user.email)}</b> 이메일이 아직 등록되지 않았어요. 에이트성수 담당자에게 이 이메일을 알려 주세요.`:`먼저 <b>${esc(user.email)}</b>로 보낸 인증 메일의 링크를 눌러 주세요. 인증한 뒤 아래 버튼을 누르면 돼요.`}</p>
+    ${v?'':'<button id="rs">인증 메일 다시 보내기</button> '}<button class="pri" id="rc" style="width:auto">다시 확인</button></div>`;
+  if($('rs'))$('rs').onclick=()=>FB.au.sendEmailVerification(user).then(()=>toast('다시 보냈어요'),()=>toast('잠시 후 다시 해 주세요'));
+  $('rc').onclick=async()=>{await user.reload();await user.getIdToken(true);user=FB.auth.currentUser;await decideRole()}}
+
+/* ---------- 보는 사람 관리 ---------- */
+function viewersHTML(){return `<div class="card vw"><h3>볼 수 있는 사람</h3>
+  <div class="muted">여기 등록한 이메일로 계정을 만들고 이메일 인증을 마친 사람만 스케줄을 볼 수 있어요. 보기만 되고 수정은 관리자만 할 수 있어요.</div>
+  <div class="vadd"><input id="vE" type="email" placeholder="이메일 (예: truck@naver.com)"><input id="vM" placeholder="메모 (예: 성수버거 사장님)" maxlength="60"><button class="pri" id="vAdd">추가</button></div>
+  ${VIEWERS.length?VIEWERS.map(v=>`<div class="vrow"><b>${esc(v.id)}</b><span class="muted">${esc(v.memo||'')}</span><button data-vdel="${esc(v.id)}">삭제</button></div>`).join(''):'<div class="muted" style="padding:10px 0;border-top:1px solid var(--line)">아직 등록한 사람이 없어요.</div>'}
+  <div class="muted" style="margin-top:12px">보내 줄 주소: <b>${esc(location.href.split('#')[0].split('?')[0])}</b> → "처음이면 계정 만들기"로 가입 → 인증 메일 확인</div></div>`}
+async function addViewer(){const e=$('vE').value.trim().toLowerCase(),m=$('vM').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('이메일을 확인해 주세요');return}
+  if(demo){VIEWERS.push({id:e,memo:m});render();return}
+  try{await FB.fs.setDoc(FB.fs.doc(FB.db,VIEW,e),{addedAt:FB.fs.serverTimestamp(),memo:m});toast('추가했어요')}catch(err){toast('추가하지 못했어요')}}
+async function delViewer(e){if(!confirm(e+' 의 보기 권한을 지울까요?'))return;
+  if(demo){VIEWERS=VIEWERS.filter(v=>v.id!==e);render();return}
+  try{await FB.fs.deleteDoc(FB.fs.doc(FB.db,VIEW,e));toast('지웠어요')}catch(err){toast('지우지 못했어요')}}
+
+/* ---------- 모달 ---------- */
 function cellModal(s,n){const day=DATA[s]||{},x=(day.slots||{})[n]||{},d=new Date(s+'T00:00');
   const head=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) · ${n}번 자리`;
-  if(!isStaff){if(!x.name)return;openM(`<h3>${head}</h3><div style="font-size:18px;font-weight:800">${esc(x.name)}</div><div class="muted" style="margin-top:4px">${esc(x.menu||'')}</div>${x.time?`<div style="margin-top:8px">운영시간 ${esc(x.time)}</div>`:''}${x.pub?`<div style="margin-top:8px">${esc(x.pub)}</div>`:''}<div class="ft"><span class="sp"></span><button onclick="closeM()">닫기</button></div>`);return}
+  if(!isStaff()){if(!x.name)return;openM(`<h3>${head}</h3><div style="font-size:19px;font-weight:800">${esc(x.name)}</div><div class="muted" style="margin-top:4px;font-size:13px">${esc(x.menu||'')}</div><div style="margin-top:10px">운영시간 ${esc(x.time||day.hours||'미정')}</div>${x.pub?`<div style="margin-top:6px">${esc(x.pub)}</div>`:''}<div class="ft"><span class="sp"></span><button onclick="closeM()">닫기</button></div>`);return}
   const opts=TRUCKS.map(t=>`<option value="${esc(t.id)}" ${x.appId===t.id?'selected':''}>${esc(t.name)}${t.status!=='확정'?' ('+esc(t.status)+')':''}</option>`).join('');
   openM(`<h3>${head}</h3>
   <label>신청한 업체에서 고르기</label><select id="mApp"><option value="">직접 입력</option>${opts}</select>
   <label>업체명</label><input id="mName" value="${esc(x.name||'')}">
-  <label>메뉴 (공개)</label><input id="mMenu" value="${esc(x.menu||'')}">
-  <label>운영시간 (공개, 비우면 날짜 운영시간)</label><input id="mTime" value="${esc(x.time||'')}" placeholder="예: 12:00~20:00">
-  <label>안내 (공개)</label><input id="mPub" value="${esc(x.pub||'')}" placeholder="예: 신메뉴 출시">
+  <label>메뉴</label><input id="mMenu" value="${esc(x.menu||'')}">
+  <label>운영시간 (비우면 그날 운영시간)</label><input id="mTime" value="${esc(x.time||'')}" placeholder="예: 12:00~20:00">
+  <label>안내</label><input id="mPub" value="${esc(x.pub||'')}" placeholder="예: 신메뉴 출시">
   <label>내부 메모 (관리자만)</label><textarea id="mMemo" rows="2">${esc(x.memo||'')}</textarea>
   <div class="ft">${x.name?'<button id="mDel">비우기</button>':''}<span class="sp"></span><button onclick="closeM()">취소</button><button class="pri" id="mOk">저장</button></div>`);
   $('mApp').onchange=e=>{const t=TRUCKS.find(t=>t.id===e.target.value);if(t){$('mName').value=t.name;$('mMenu').value=t.menu}};
   $('mOk').onclick=()=>{const v={name:$('mName').value.trim(),menu:$('mMenu').value.trim(),time:$('mTime').value.trim(),pub:$('mPub').value.trim(),memo:$('mMemo').value.trim(),appId:$('mApp').value};
     if(!v.name){toast('업체명을 적어 주세요');return}saveSlot(s,n,v)};
   if($('mDel'))$('mDel').onclick=()=>saveSlot(s,n,null)}
-function dayModal(s,isNew){const day=DATA[s]||{};
-  openM(`<h3>${isNew?'날짜 추가':s+' 운영 설정'}</h3>${isNew?'<label>날짜</label><input id="dD" type="date">':''}
-  <label>운영시간 (공개)</label><input id="dH" value="${esc(day.hours||'')}" placeholder="예: 11:00~20:00">
-  <label>안내 (공개)</label><input id="dN" value="${esc(day.note||'')}" placeholder="예: 플리마켓 함께 진행">
+function dayModal(s){const day=DATA[s]||{},d=new Date(s+'T00:00');
+  openM(`<h3>${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) 운영 설정</h3>
+  <label>운영시간</label><input id="dH" value="${esc(day.hours||'')}" placeholder="예: 11:00~20:00">
+  <label>안내</label><input id="dN" value="${esc(day.note||'')}" placeholder="예: 플리마켓 함께 진행">
   <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" id="dOff" style="width:auto" ${day.off?'checked':''}> 이 날 푸드트럭 휴무</label>
   <div class="ft"><span class="sp"></span><button onclick="closeM()">취소</button><button class="pri" id="dOk">저장</button></div>`);
-  $('dOk').onclick=()=>{const k=isNew?$('dD').value:s;if(!k){toast('날짜를 골라 주세요');return}
-    saveDay(k,{hours:$('dH').value.trim(),note:$('dN').value.trim(),off:$('dOff').checked});if(isNew){const d=new Date(k+'T00:00');cur=new Date(d.getFullYear(),d.getMonth(),1)}}}
+  $('dOk').onclick=()=>saveDay(s,{hours:$('dH').value.trim(),note:$('dN').value.trim(),off:$('dOff').checked})}
+function copyText(){const y=cur.getFullYear(),m=cur.getMonth(),n=new Date(y,m+1,0).getDate();let t=`[에이트성수 푸드트럭 ${m+1}월 일정]\n`;
+  for(let i=1;i<=n;i++){const d=new Date(y,m,i),s=ymd(d),day=DATA[s]||{},w=WD[d.getDay()];
+    if(day.off){t+=`\n${m+1}/${i}(${w}) 휴무\n`;continue}
+    const L=SLOTS.map(k=>{const v=(day.slots||{})[k];return v&&v.name?`  ${k}번 ${v.name}${v.time?' '+v.time:''}`:''}).filter(Boolean);
+    if(L.length)t+=`\n${m+1}/${i}(${w})${day.hours?' '+day.hours:''}\n`+L.join('\n')+'\n'}
+  navigator.clipboard.writeText(t).then(()=>toast('복사했어요'),()=>prompt('복사해서 쓰세요',t))}
+
+/* ---------- 저장 ---------- */
 async function put(s,day){DATA[s]=day;render();closeM();
   if(demo){toast('미리보기라 저장은 안 돼요');return}
   try{const pub={date:s,hours:day.hours||'',note:day.note||'',off:!!day.off,slots:{},updatedAt:FB.fs.serverTimestamp(),by:user.email},priv={};
@@ -173,27 +225,39 @@ async function put(s,day){DATA[s]=day;render();closeM();
     toast('저장했어요')}catch(e){toast('저장하지 못했어요');console.error(e)}}
 function saveSlot(s,n,v){const day=JSON.parse(JSON.stringify(DATA[s]||{}));day.slots=day.slots||{};if(v)day.slots[n]=v;else delete day.slots[n];put(s,day)}
 function saveDay(s,v){const day=JSON.parse(JSON.stringify(DATA[s]||{}));Object.assign(day,v);put(s,day)}
-document.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){const[s,n]=c.dataset.c.split('|');cellModal(s,n);return}
-  const d=e.target.closest('[data-day]');if(d&&isStaff)dayModal(d.dataset.day,false);
-  const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;render()}});
-$('prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};
-$('next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
-$('today').onclick=()=>{const t=new Date();cur=new Date(t.getFullYear(),t.getMonth(),1);render()};
-let unsubP=null;
-function listen(){FB.fs.onSnapshot(FB.fs.collection(FB.db,COL),sn=>{const keep=DATA;DATA={};sn.docs.forEach(d=>{const x=d.data();DATA[d.id]={hours:x.hours||'',note:x.note||'',off:!!x.off,slots:{}};
-    Object.entries(x.slots||{}).forEach(([n,v])=>{const o=(keep[d.id]&&keep[d.id].slots&&keep[d.id].slots[n])||{};DATA[d.id].slots[n]=Object.assign({memo:o.memo||'',appId:o.appId||''},v)})});
-    $('stat').textContent='실시간 반영 중';render();if(isStaff)loadPriv()},e=>{$('stat').textContent='일정을 불러오지 못했어요';console.error(e)})}
-async function loadPriv(){try{await Promise.all(Object.keys(DATA).map(async s=>{const r=await FB.fs.getDoc(FB.fs.doc(FB.db,COL,s,'private','memo'));if(r.exists()){const P=r.data().slots||{};Object.entries(P).forEach(([n,v])=>{if(DATA[s].slots[n])Object.assign(DATA[s].slots[n],v)})}}))}catch(e){}}
+
+document.addEventListener('click',e=>{
+  const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
+  if(e.target.id==='vAdd'){addViewer();return}
+  const vd=e.target.closest('[data-vdel]');if(vd){delViewer(vd.dataset.vdel);return}
+  const c=e.target.closest('[data-c]');if(c){const[s,n]=c.dataset.c.split('|');cellModal(s,n);return}
+  const d=e.target.closest('[data-day]');if(d&&isStaff())dayModal(d.dataset.day)});
+
+/* ---------- Firebase ---------- */
+function stopAll(){if(unsub)unsub();if(unsubV)unsubV();unsub=unsubV=null;DATA={};VIEWERS=[];TRUCKS=[]}
+function listen(){unsub=FB.fs.onSnapshot(FB.fs.collection(FB.db,COL),sn=>{const keep=DATA;DATA={};
+    sn.docs.forEach(d=>{const x=d.data();DATA[d.id]={hours:x.hours||'',note:x.note||'',off:!!x.off,slots:{}};
+      Object.entries(x.slots||{}).forEach(([n,v])=>{const o=(keep[d.id]&&keep[d.id].slots&&keep[d.id].slots[n])||{};DATA[d.id].slots[n]=Object.assign({memo:o.memo||'',appId:o.appId||''},v)})});
+    if(isStaff())loadPriv().then(render);else render()},e=>{console.error(e);toast('일정을 불러오지 못했어요')});
+  if(isStaff())unsubV=FB.fs.onSnapshot(FB.fs.collection(FB.db,VIEW),sn=>{VIEWERS=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>a.id.localeCompare(b.id));if(view==='viewers')render()},()=>{})}
+async function loadPriv(){try{await Promise.all(Object.keys(DATA).map(async s=>{const r=await FB.fs.getDoc(FB.fs.doc(FB.db,COL,s,'private','memo'));if(r.exists()){Object.entries(r.data().slots||{}).forEach(([n,v])=>{if(DATA[s].slots[n])Object.assign(DATA[s].slots[n],v)})}}))}catch(e){}}
 async function loadTrucks(){try{const sn=await FB.fs.getDocs(FB.fs.collection(FB.db,APPS));TRUCKS=sn.docs.map(d=>{const x=d.data(),D=x.data||{};return{id:d.id,name:D.biz||'(이름 없음)',menu:D.menu||'',status:x.status||'접수'}}).filter(t=>t.status!=='거절').sort((a,b)=>(a.status==='확정'?0:1)-(b.status==='확정'?0:1)||a.name.localeCompare(b.name))}catch(e){TRUCKS=[]}}
-function demoData(){demo=true;isStaff=/[?&]edit/.test(location.search);user=isStaff?{email:'미리보기'}:null;
+async function decideRole(){stopAll();role='';
+  if(!user){render();return}
+  if(user.email===OWNER)role='owner';
+  else if(user.emailVerified){try{const r=await FB.fs.getDoc(FB.fs.doc(FB.db,VIEW,user.email.toLowerCase()));if(r.exists())role='viewer'}catch(e){}}
+  if(role){listen();if(isStaff())loadTrucks()}
+  render()}
+function demoData(){demo=true;role=/[?&]edit/.test(location.search)?'owner':'viewer';user=null;
   const t=new Date(),y=t.getFullYear(),m=t.getMonth(),N=['성수버거','타코하우스','크레페앤','불고기라이스','스무디트럭'],M=['수제버거·감자튀김','멕시칸 타코','크레페·커피','불고기덮밥','과일 스무디'];
-  for(let i=1;i<=28;i++){const d=new Date(y,m,i);if(d.getDay()%6)continue;const s=ymd(d);DATA[s]={hours:'12:00~20:00',slots:{}};SLOTS.forEach((n,k)=>{if((i+k)%4)DATA[s].slots[n]={name:N[(k+i)%5],menu:M[(k+i)%5]}})}
-  TRUCKS=N.map((n,i)=>({id:'t'+i,name:n,menu:M[i],status:'확정'}));$('stat').textContent='미리보기 데이터';render()}
+  for(let i=1;i<=31;i++){const d=new Date(y,m,i);if(d.getMonth()!==m||d.getDay()%6)continue;const s=ymd(d);DATA[s]={hours:'12:00~20:00',slots:{}};SLOTS.forEach((n,k)=>{if((i+k)%4)DATA[s].slots[n]={name:N[(k+i)%5],menu:M[(k+i)%5]}})}
+  const s3=ymd(new Date(y,m,24));DATA[s3]={hours:'',note:'크리스마스이브 특별 운영',slots:{1:{name:'크레페앤',menu:'크레페·커피'},2:{name:'성수버거',menu:'수제버거'}}};
+  TRUCKS=N.map((n,i)=>({id:'t'+i,name:n,menu:M[i],status:'확정'}));VIEWERS=[{id:'truck1@naver.com',memo:'성수버거 사장님'}];
+  if(/[?&]viewers/.test(location.search))view='viewers';render()}
 render();
 Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]).then(m=>{
   const app=m[0].initializeApp(CFG);FB={au:m[1],fs:m[2],auth:m[1].getAuth(app),db:m[2].getFirestore(app)};
-  FB.au.onAuthStateChanged(FB.auth,async u=>{user=u;isStaff=!!(u&&u.email==='8_beauty@naver.com');if(isStaff){await loadTrucks();await loadPriv()}render()});
-  listen()}).catch(()=>demoData());
+  FB.au.onAuthStateChanged(FB.auth,u=>{user=u;decideRole()})}).catch(()=>demoData());
 </script>
 </body>
 </html>
