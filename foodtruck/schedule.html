@@ -53,6 +53,12 @@ input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:9p
 .mcard .sl{font-size:13.5px;min-height:28px;padding:4px 8px;margin-top:3px}
 @media(max-width:760px){#calw{display:none}#lst{display:block}header h1{font-size:19px}}
 .legend{margin:10px 2px 0;font-size:12px;color:var(--sub)}
+.bulk{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bulk b{color:#ffb894}.bulk button{padding:6px 11px}.bulk .pri{background:var(--acc)}
+.pick .day:not(.out),.pick .mcard{cursor:copy}
+.pick .day:not(.out):hover{box-shadow:inset 0 0 0 2px #ffb894}
+.day.sel,.mcard.sel{background:#fff4ee!important;box-shadow:inset 0 0 0 2px var(--acc)!important}
+.day .chk,.mcard .chk{display:none}.day.sel .chk,.mcard.sel .chk{display:inline-block;margin-left:auto;background:var(--acc);color:#fff;border-radius:99px;font-size:10px;font-weight:800;padding:0 6px}
 /* modal */
 #mbg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:6vh 12px;z-index:50;overflow:auto}
 #mbg.on{display:flex}
@@ -94,7 +100,7 @@ const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
 const OWNER='8_beauty@naver.com',COL='ft_schedule',APPS='ft_applications',VIEW='ft_viewers';
 const SLOTS=[1,2,3,4,5];   // 마당 푸드트럭 자리 (A35~A39)
 const WD=['일','월','화','수','목','금','토'];
-let FB=null,user=null,role='',DATA={},TRUCKS=[],VIEWERS=[],cur=new Date(),view='cal',demo=false,unsub=null,unsubV=null,authMode='in';
+let bulk=null,FB=null,user=null,role='',DATA={},TRUCKS=[],VIEWERS=[],cur=new Date(),view='cal',demo=false,unsub=null,unsubV=null,authMode='in';
 cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -115,30 +121,30 @@ function render(){renderWho();
   if(view==='viewers'&&isStaff()){$('app').innerHTML=`<div class="bar">${tabs}</div>${viewersHTML()}`;return}
   $('app').innerHTML=`<div class="bar">${tabs}${tabs?'<span style="width:10px"></span>':''}
     <button id="prev" aria-label="이전 달">‹</button><h2>${cur.getFullYear()}.${pad(cur.getMonth()+1)}</h2><button id="next" aria-label="다음 달">›</button><button id="today">이번 달</button>
-    <span class="sp"></span>${isStaff()?'<button id="cpy">이번 달 일정 글로 복사</button>':''}</div>
-    <div id="calw">${calHTML()}</div><div id="lst">${listHTML()}</div>
+    <span class="sp"></span>${isStaff()&&!bulk?'<button class="pri" id="bulkGo">업체별 일괄 등록</button><button id="cpy">이번 달 일정 글로 복사</button>':''}</div>${bulk?bulkBar():''}
+    <div id="calw" class="${bulk?'pick':''}">${calHTML()}</div><div id="lst" class="${bulk?'pick':''}">${listHTML()}</div>
     <div class="legend">${isStaff()?'칸(1~5번)을 누르면 업체를 배정·수정하고, 날짜 숫자를 누르면 운영시간·휴무를 정해요.':'칸을 누르면 업체 정보를 볼 수 있어요. 일정은 사정에 따라 바뀔 수 있어요.'}</div>
     ${sumHTML()}`;
   $('prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};
   $('next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
   $('today').onclick=()=>{const t=new Date();cur=new Date(t.getFullYear(),t.getMonth(),1);render()};
-  if($('cpy'))$('cpy').onclick=copyText}
+  if($('cpy'))$('cpy').onclick=copyText;if($('bulkGo'))$('bulkGo').onclick=bulkModal;bindBulk()}
 function slHTML(s,n){const x=((DATA[s]||{}).slots||{})[n];
   return x&&x.name?`<div class="sl has" data-c="${s}|${n}" title="${esc(x.name+(x.menu?' · '+x.menu:''))}"><i>${n}</i><span>${esc(x.name)}</span></div>`
     :`<div class="sl empty" data-c="${s}|${n}"><i>${n}</i><span>${isStaff()?'+ 배정':'—'}</span></div>`}
 function dayInner(s,d){const day=DATA[s]||{};
-  return `<div class="dh" data-day="${s}"><b>${d.getDate()}</b><small>${esc(day.hours||'')}</small></div>${day.note?`<div class="dnote">${esc(day.note)}</div>`:''}${day.off?'<div class="offd">휴무</div>':SLOTS.map(n=>slHTML(s,n)).join('')}`}
+  return `<div class="dh" data-day="${s}"><b>${d.getDate()}</b><small>${esc(day.hours||'')}</small><span class="chk">선택</span></div>${day.note?`<div class="dnote">${esc(day.note)}</div>`:''}${day.off?'<div class="offd">휴무</div>':SLOTS.map(n=>slHTML(s,n)).join('')}`}
 function calHTML(){const y=cur.getFullYear(),m=cur.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
   let h=WD.map((w,i)=>`<div class="h ${i===0?'sun':i===6?'sat':''}">${w}</div>`).join('');
   const cells=Math.ceil((first+n)/7)*7;
   for(let i=0;i<cells;i++){const dn=i-first+1;if(dn<1||dn>n){h+='<div class="day out"></div>';continue}
     const d=new Date(y,m,dn),s=ymd(d),w=d.getDay();
-    h+=`<div class="day ${w===0?'sun':w===6?'sat':''} ${s<todayS?'past':''} ${s===todayS?'today':''}">${dayInner(s,d)}</div>`}
+    h+=`<div class="day ${w===0?'sun':w===6?'sat':''} ${s<todayS?'past':''} ${s===todayS?'today':''} ${bulk&&bulk.sel.has(s)?'sel':''}" data-pk="${s}">${dayInner(s,d)}</div>`}
   return `<div class="cal ${isStaff()?'ed':''}">${h}</div>`}
 function listHTML(){const y=cur.getFullYear(),m=cur.getMonth(),n=new Date(y,m+1,0).getDate();let h='';
   for(let i=1;i<=n;i++){const d=new Date(y,m,i),s=ymd(d),w=d.getDay(),day=DATA[s]||{},has=Object.keys(day.slots||{}).length||day.off||day.note;
-    if(!(w===0||w===6||has))continue;
-    h+=`<div class="mcard ${w===0?'sun':w===6?'sat':''} ${isStaff()?'ed':''}"><h3 data-day="${s}">${m+1}/${i} <span style="color:${w===6?'#2563eb':w===0?'#dc2626':'inherit'}">${WD[w]}</span> <span class="muted">${esc(day.hours||'')} ${esc(day.note||'')}</span></h3>${day.off?'<div class="offd" style="padding:8px">휴무</div>':SLOTS.map(k=>slHTML(s,k)).join('')}</div>`}
+    if(!(w===0||w===6||has||bulk))continue;
+    h+=`<div class="mcard ${w===0?'sun':w===6?'sat':''} ${isStaff()?'ed':''} ${bulk&&bulk.sel.has(s)?'sel':''}" data-pk="${s}"><h3 data-day="${s}">${m+1}/${i} <span style="color:${w===6?'#2563eb':w===0?'#dc2626':'inherit'}">${WD[w]}</span> <span class="muted">${esc(day.hours||'')} ${esc(day.note||'')}</span><span class="chk">선택</span></h3>${day.off?'<div class="offd" style="padding:8px">휴무</div>':SLOTS.map(k=>slHTML(s,k)).join('')}</div>`}
   return (h||'<div class="muted">이 달에는 일정이 없어요.</div>')+(isStaff()?'<div class="muted" style="margin-top:6px">평일 일정은 PC 달력에서 날짜를 눌러 추가하세요.</div>':'')}
 function sumHTML(){if(!isStaff())return '';const p=cur.getFullYear()+'-'+pad(cur.getMonth()+1),C={};
   Object.entries(DATA).forEach(([s,day])=>{if(!s.startsWith(p)||day.off)return;Object.values(day.slots||{}).forEach(x=>{if(x&&x.name)C[x.name]=(C[x.name]||0)+1})});
@@ -215,18 +221,59 @@ function copyText(){const y=cur.getFullYear(),m=cur.getMonth(),n=new Date(y,m+1,
     if(L.length)t+=`\n${m+1}/${i}(${w})${day.hours?' '+day.hours:''}\n`+L.join('\n')+'\n'}
   navigator.clipboard.writeText(t).then(()=>toast('복사했어요'),()=>prompt('복사해서 쓰세요',t))}
 
+/* ---------- 업체별 일괄 등록 ---------- */
+function bulkModal(){const opts=TRUCKS.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.status!=='확정'?' ('+esc(t.status)+')':''}</option>`).join('');
+  openM(`<h3>업체별 일괄 등록</h3><div class="muted">업체와 자리를 고른 뒤, 달력을 넘기며 날짜를 눌러 한꺼번에 등록해요.</div>
+  <label>신청한 업체에서 고르기</label><select id="bApp"><option value="">직접 입력</option>${opts}</select>
+  <label>업체명</label><input id="bName"><label>메뉴</label><input id="bMenu">
+  <label>자리</label><select id="bSlot"><option value="auto">빈 자리에 자동으로</option>${SLOTS.map(n=>`<option value="${n}">${n}번 자리</option>`).join('')}</select>
+  <label>운영시간 (비우면 그날 운영시간)</label><input id="bTime" placeholder="예: 12:00~20:00">
+  <div class="ft"><span class="sp"></span><button onclick="closeM()">취소</button><button class="pri" id="bOk">날짜 고르기 시작</button></div>`);
+  $('bApp').onchange=e=>{const t=TRUCKS.find(t=>t.id===e.target.value);if(t){$('bName').value=t.name;$('bMenu').value=t.menu}};
+  $('bOk').onclick=()=>{const name=$('bName').value.trim();if(!name){toast('업체명을 적어 주세요');return}
+    const orig=new Map();Object.entries(DATA).forEach(([s,day])=>Object.entries(day.slots||{}).forEach(([n,x])=>{if(x&&x.name===name)orig.set(s,n)}));
+    bulk={name,menu:$('bMenu').value.trim(),time:$('bTime').value.trim(),appId:$('bApp').value,slot:$('bSlot').value,orig,sel:new Set(orig.keys())};closeM();render()}}
+function bulkBar(){const add=[...bulk.sel].filter(s=>!bulk.orig.has(s)).length,del=[...bulk.orig.keys()].filter(s=>!bulk.sel.has(s)).length;
+  return `<div class="bulk"><span><b>${esc(bulk.name)}</b> · ${bulk.slot==='auto'?'빈 자리 자동':bulk.slot+'번 자리'} — 날짜를 눌러 고르세요 (달 넘겨도 유지)</span>
+  <span class="sp"></span><span>선택 ${bulk.sel.size}일${add?` · 새로 ${add}`:''}${del?` · 빼기 ${del}`:''}</span>
+  <button id="bWe">이 달 주말 모두</button><button id="bClr">이 달 선택 해제</button><button id="bCancel">취소</button><button class="pri" id="bSave">저장</button></div>`}
+function monthDays(onlyWe){const y=cur.getFullYear(),m=cur.getMonth(),n=new Date(y,m+1,0).getDate(),r=[];for(let i=1;i<=n;i++){const d=new Date(y,m,i);if(!onlyWe||d.getDay()%6===0)r.push(ymd(d))}return r}
+function bindBulk(){if(!bulk)return;
+  $('bWe').onclick=()=>{monthDays(true).forEach(s=>{if(s>=todayS&&!(DATA[s]||{}).off)bulk.sel.add(s)});render()};
+  $('bClr').onclick=()=>{monthDays(false).forEach(s=>bulk.sel.delete(s));render()};
+  $('bCancel').onclick=()=>{bulk=null;render()};
+  $('bSave').onclick=saveBulk}
+function togglePick(s){if((DATA[s]||{}).off&&!bulk.sel.has(s)){toast('휴무인 날이에요');return}
+  bulk.sel.has(s)?bulk.sel.delete(s):bulk.sel.add(s);render()}
+async function saveBulk(){const B=bulk,plan=[];let over=0,full=[];
+  B.sel.forEach(s=>{if(B.orig.has(s)){const day=JSON.parse(JSON.stringify(DATA[s]||{}));const n=B.orig.get(s);day.slots[n]=Object.assign({},day.slots[n],{name:B.name,menu:B.menu||day.slots[n].menu||'',time:B.time||day.slots[n].time||'',appId:B.appId||day.slots[n].appId||''});plan.push([s,day]);return}
+    const day=JSON.parse(JSON.stringify(DATA[s]||{}));day.slots=day.slots||{};let n=B.slot;
+    if(n==='auto'){n=SLOTS.find(k=>!(day.slots[k]&&day.slots[k].name));if(!n){full.push(s);return}}
+    else if(day.slots[n]&&day.slots[n].name)over++;
+    day.slots[n]={name:B.name,menu:B.menu,time:B.time,pub:'',memo:'',appId:B.appId};plan.push([s,day])});
+  B.orig.forEach((n,s)=>{if(B.sel.has(s))return;const day=JSON.parse(JSON.stringify(DATA[s]||{}));delete day.slots[n];plan.push([s,day])});
+  if(full.length&&!confirm(`자리가 다 찬 날 ${full.length}일은 빼고 저장할까요?\n${full.join(', ')}`))return;
+  if(over&&!confirm(`다른 업체가 있는 칸 ${over}개를 ${B.name}(으)로 바꿉니다. 계속할까요?`))return;
+  if(!plan.length){bulk=null;render();return}
+  plan.forEach(([s,day])=>DATA[s]=day);bulk=null;render();
+  if(demo){toast(`${plan.length}일 반영 (미리보기라 저장 안 됨)`);return}
+  let ok=0;for(const [s,day] of plan){if(await writeDay(s,day))ok++}
+  toast(ok===plan.length?`${ok}일 저장했어요`:`${plan.length-ok}일은 저장하지 못했어요`)}
+
 /* ---------- 저장 ---------- */
 async function put(s,day){DATA[s]=day;render();closeM();
   if(demo){toast('미리보기라 저장은 안 돼요');return}
+  toast(await writeDay(s,day)?'저장했어요':'저장하지 못했어요')}
+async function writeDay(s,day){
   try{const pub={date:s,hours:day.hours||'',note:day.note||'',off:!!day.off,slots:{},updatedAt:FB.fs.serverTimestamp(),by:user.email},priv={};
     Object.entries(day.slots||{}).forEach(([n,x])=>{pub.slots[n]={name:x.name,menu:x.menu||'',time:x.time||'',pub:x.pub||''};priv[n]={memo:x.memo||'',appId:x.appId||''}});
     await FB.fs.setDoc(FB.fs.doc(FB.db,COL,s),pub);
-    await FB.fs.setDoc(FB.fs.doc(FB.db,COL,s,'private','memo'),{slots:priv});
-    toast('저장했어요')}catch(e){toast('저장하지 못했어요');console.error(e)}}
+    await FB.fs.setDoc(FB.fs.doc(FB.db,COL,s,'private','memo'),{slots:priv});return true}catch(e){console.error(e);return false}}
 function saveSlot(s,n,v){const day=JSON.parse(JSON.stringify(DATA[s]||{}));day.slots=day.slots||{};if(v)day.slots[n]=v;else delete day.slots[n];put(s,day)}
 function saveDay(s,v){const day=JSON.parse(JSON.stringify(DATA[s]||{}));Object.assign(day,v);put(s,day)}
 
 document.addEventListener('click',e=>{
+  if(bulk){const pk=e.target.closest('[data-pk]');if(pk&&!e.target.closest('.bulk')){togglePick(pk.dataset.pk);return}}
   const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
   if(e.target.id==='vAdd'){addViewer();return}
   const vd=e.target.closest('[data-vdel]');if(vd){delViewer(vd.dataset.vdel);return}
