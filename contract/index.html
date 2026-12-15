@@ -202,7 +202,7 @@ async function push(){if(!role||!FB)return;if(pushing){again=true;return}pushing
   pushing=false;if(again){again=false;return push()}
   cloudState=ok?'ok':'err';syncUI();if(!ok)toast('저장하지 못했습니다. 인터넷 연결을 확인해 주세요.')}
 function stopAll(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];loaded={};USERLIST=[];SYNC={parties:{},vendors:{},contracts:{},settings:''};D={version:1,parties:[],vendors:[],contracts:[],settings:{}};booted=false}
-function afterRemote(){if(!allLoaded())return;norm();cloudState=cloudState==='saving'?'saving':'ok';
+function afterRemote(){if(!allLoaded())return;norm();if(D.parties.length&&!D.parties.some(p=>p.id==='eight-labs')){D.parties.push({id:'eight-labs',name:'(주)에이트랩스',role:'운영사',ceo:'',bizno:'',addr:'',contact:'',account:'',seal:''});save()}cloudState=cloudState==='saving'?'saving':'ok';
   if(!booted){booted=true;render();return}
   const ae=document.activeElement;if(ae&&app.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){refreshPreview();syncUI();return}
   render()}
