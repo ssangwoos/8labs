@@ -58,6 +58,7 @@ table.list tr.row:hover td{background:var(--n1);cursor:pointer}
 .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .fld{display:flex;flex-direction:column;gap:4px;min-width:0}
 .fld.full{grid-column:1/-1}
+.atts{display:flex;gap:10px;flex-wrap:wrap}.attt{position:relative;width:96px;height:128px;border:1px solid var(--line,#ddd);border-radius:8px;overflow:hidden;background:#fff}.attt img{width:100%;height:100%;object-fit:cover;object-position:top}.attt span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:9px;padding:1px 7px}.attt .x{position:absolute;right:4px;top:4px;background:#fff;border:1px solid #ccc;border-radius:50%;width:22px;height:22px;line-height:18px;cursor:pointer}
 .endrow{display:flex;gap:8px;align-items:center}.endrow input{flex:1;min-width:0}.endrow .btn{flex:none;white-space:nowrap}
 .fld label{font-size:12px;color:var(--mute);font-weight:500}
 .fld input,.fld select,.fld textarea{border:1px solid var(--n3);border-radius:9px;padding:8px 10px;background:#fff;width:100%;min-width:0}
@@ -147,6 +148,8 @@ table.list tr.row:hover td{background:var(--n1);cursor:pointer}
 .doc .blank{display:inline-block;width:30pt;border-bottom:.7pt solid var(--ink);margin:0 2pt;height:9pt;vertical-align:baseline}
 .doc .fill{font-weight:700;color:var(--olive);border-bottom:.7pt solid var(--orange);padding:0 2pt}
 .doc .signpage{break-before:page;page-break-before:always}
+.doc .attp{break-before:page;page-break-before:always}
+.doc .attp img{display:block;max-width:100%;max-height:228mm;margin:10pt auto 0;border:.5pt solid var(--n3)}
 .doc .signintro{margin:0 0 14pt}
 .doc .date{text-align:center;font-size:11pt;margin:0 0 14pt;letter-spacing:.6pt;font-weight:500}
 .doc .date .blank{width:32pt}
@@ -179,15 +182,15 @@ table.list tr.row:hover td{background:var(--n1);cursor:pointer}
 /* ================= 데이터 (Firebase) ================= */
 const CFG={apiKey:"AIzaSyD1LHBaYbxaHfZTOQwZrYqDoNNcJkq-Z_8",authDomain:"promptmarket-c3c3a.firebaseapp.com",projectId:"promptmarket-c3c3a",storageBucket:"promptmarket-c3c3a.firebasestorage.app",messagingSenderId:"235384803267",appId:"1:235384803267:web:ae44b6158c6ce31ebe3776"};
 const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
-const OWNER='8_beauty@naver.com',COLS={parties:'ct_parties',vendors:'ct_vendors',contracts:'ct_contracts'},USERS='ct_users',SETT='ct_settings';
+const OWNER='8_beauty@naver.com',COLS={parties:'ct_parties',vendors:'ct_vendors',contracts:'ct_contracts'},USERS='ct_users',SETT='ct_settings',FILES='ct_files';
 const uid=()=>Math.random().toString(36).slice(2,10);
-let D={version:1,parties:[],vendors:[],contracts:[],settings:{}};
-let FB=null,user=null,role='',authMode='in',loaded={},unsubs=[],USERLIST=[],SYNC={parties:{},vendors:{},contracts:{},settings:''},cloudState='wait',booted=false; // wait | ok | saving | err
+let D={version:1,parties:[],vendors:[],contracts:[],settings:{},files:{}};
+let FB=null,user=null,role='',authMode='in',loaded={},unsubs=[],USERLIST=[],SYNC={parties:{},vendors:{},contracts:{},settings:'',files:{}},cloudState='wait',booted=false; // wait | ok | saving | err
 function norm(){(D.contracts||[]).forEach(c=>{if(c.templateId==='display'&&c.vars&&c.vars.weeks==null){c.vars.weeks=4;delete c.vars.months}if(c.templateId==='display'&&c.vars&&c.vars.renewPayDays==null)c.vars.renewPayDays=3;if(c.templateId==='display'&&c.vars&&c.vars.size==null)c.vars.size='1,200 × 400mm 선반 1칸'});
   (D.contracts||[]).forEach(c=>{if(c.templateId==='rental'&&c.vars&&!Array.isArray(c.vars.opDow)){c.vars.opDow=['토','일'];c.vars.opHours=c.vars.opHours||'11:00 - 19:00';c.vars.payDate=c.vars.payDate||c.vars.depositDate||'';delete c.vars.opDays;delete c.vars.depositPct;delete c.vars.depositDate;delete c.vars.balanceDate}});
-  D.parties=D.parties||[];D.vendors=D.vendors||[];D.contracts=D.contracts||[];D.settings=D.settings||{}}
+  D.parties=D.parties||[];D.vendors=D.vendors||[];D.contracts=D.contracts||[];D.settings=D.settings||{};D.files=D.files||{}}
 let S={view:'contracts',cid:null,seal:true,vid:null};
-const isOwner=()=>role==='owner',allLoaded=()=>['parties','vendors','contracts','settings'].every(k=>loaded[k]);
+const isOwner=()=>role==='owner',allLoaded=()=>['parties','vendors','contracts','settings','files'].every(k=>loaded[k]);
 
 /* ================= 저장 (Firestore) ================= */
 let saveT=null,pushing=false,again=false;
@@ -198,11 +201,13 @@ async function push(){if(!role||!FB)return;if(pushing){again=true;return}pushing
       for(let i=0;i<D[k].length;i++){const x=D[k][i];if(!x.id)x.id=uid();if(k==='parties')x.ord=i;const j=JSON.stringify(x);seen[x.id]=1;
         if(SYNC[k][x.id]!==j){SYNC[k][x.id]=j;await FB.fs.setDoc(FB.fs.doc(FB.db,COLS[k],x.id),Object.assign({j:j},meta()))}}
       for(const id of Object.keys(SYNC[k])){if(!seen[id]){delete SYNC[k][id];await FB.fs.deleteDoc(FB.fs.doc(FB.db,COLS[k],id))}}}
+    for(const id of Object.keys(D.files||{})){if(!SYNC.files[id]){SYNC.files[id]=1;await FB.fs.setDoc(FB.fs.doc(FB.db,FILES,id),Object.assign({d:D.files[id]},meta()))}}
+    for(const id of Object.keys(SYNC.files)){if(!(id in (D.files||{}))){delete SYNC.files[id];await FB.fs.deleteDoc(FB.fs.doc(FB.db,FILES,id))}}
     const sj=JSON.stringify(D.settings||{});if(SYNC.settings!==sj){SYNC.settings=sj;await FB.fs.setDoc(FB.fs.doc(FB.db,SETT,'main'),Object.assign({j:sj},meta()))}
   }catch(e){console.error(e);ok=false}
   pushing=false;if(again){again=false;return push()}
   cloudState=ok?'ok':'err';syncUI();if(!ok)toast('저장하지 못했습니다. 인터넷 연결을 확인해 주세요.')}
-function stopAll(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];loaded={};USERLIST=[];SYNC={parties:{},vendors:{},contracts:{},settings:''};D={version:1,parties:[],vendors:[],contracts:[],settings:{}};booted=false}
+function stopAll(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];loaded={};USERLIST=[];SYNC={parties:{},vendors:{},contracts:{},settings:'',files:{}};D={version:1,parties:[],vendors:[],contracts:[],settings:{},files:{}};booted=false}
 function afterRemote(){if(!allLoaded())return;norm();if(D.parties.length&&!D.parties.some(p=>p.id==='eight-labs')){D.parties.push({id:'eight-labs',name:'(주)에이트랩스',role:'운영사',ceo:'',bizno:'',addr:'',contact:'',account:'',seal:''});save()}cloudState=cloudState==='saving'?'saving':'ok';
   if(!booted){booted=true;render();return}
   const ae=document.activeElement;if(ae&&app.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){refreshPreview();syncUI();return}
@@ -215,6 +220,7 @@ function listen(){Object.keys(COLS).forEach(k=>{unsubs.push(FB.fs.onSnapshot(FB.
       if(k==='parties')D.parties.sort((a,b)=>(a.ord||0)-(b.ord||0));
       loaded[k]=true;afterRemote()},e=>{console.error(e);cloudState='err';toast('데이터를 불러오지 못했습니다.');syncUI()}))});
   unsubs.push(FB.fs.onSnapshot(FB.fs.doc(FB.db,SETT,'main'),d=>{const j=d.exists()?d.data().j:'{}';if(SYNC.settings!==j){SYNC.settings=j;try{D.settings=JSON.parse(j)||{}}catch(e){D.settings={}}}loaded.settings=true;afterRemote()},e=>{console.error(e);loaded.settings=true;afterRemote()}));
+  unsubs.push(FB.fs.onSnapshot(FB.fs.collection(FB.db,FILES),sn=>{sn.docChanges().forEach(ch=>{const id=ch.doc.id;if(ch.type==='removed'){if(SYNC.files[id]){delete SYNC.files[id];delete D.files[id]}return}const d=ch.doc.data().d;if(typeof d==='string'){D.files[id]=d;SYNC.files[id]=1}});loaded.files=true;afterRemote()},e=>{console.error(e);loaded.files=true;afterRemote()}));
   if(isOwner())unsubs.push(FB.fs.onSnapshot(FB.fs.collection(FB.db,USERS),sn=>{USERLIST=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>a.id.localeCompare(b.id));if(S.view==='data'&&booted){const ae=document.activeElement;if(!(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)))render()}},()=>{}))}
 async function decideRole(){stopAll();role='';
   if(user){if(user.email===OWNER)role='owner';
@@ -225,6 +231,7 @@ function importJSON(file){const rd=new FileReader();rd.onload=()=>{let j=null;tr
     if(!j||!Array.isArray(j.contracts)){toast('계약서 데이터 파일이 아닙니다.');return}
     let n=0;['parties','vendors','contracts'].forEach(k=>{(j[k]||[]).forEach(x=>{if(!x||!x.id)return;const i=D[k].findIndex(y=>y.id===x.id);if(i>=0)D[k][i]=x;else D[k].push(x);n++})});
     if(j.settings)D.settings=Object.assign({},D.settings,j.settings);
+    if(j.files)Object.keys(j.files).forEach(id=>{if(!D.files[id])D.files[id]=j.files[id]});
     norm();save();S.view='contracts';render();toast('파일에서 '+n+'건을 가져왔습니다.')};rd.readAsText(file)}
 async function addUser(){const e=document.getElementById('uE').value.trim().toLowerCase(),m=document.getElementById('uM').value.trim();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('이메일을 확인해 주세요.');return}
@@ -285,7 +292,7 @@ const TPL={
    ['계약 종료 시 재고 회수',['계약이 끝나면 을은 판매분을 정산 조항에 따라 정산하고, 남은 재고를 갑에게 반환한다.','갑은 종료일부터 '+F(v.pickupDays)+'일 이내에 재고를 회수하며, 회수 비용은 갑이 부담한다.','갑이 기한 안에 회수하지 않으면 을은 갑에게 알린 뒤 갑의 비용으로 반송할 수 있다.']],
    ['해지',['어느 한쪽이 이 계약을 위반하고, 상대방의 서면 시정 요구를 받은 날부터 '+F(v.cureDays)+'일 이내에 고치지 않으면 상대방은 계약을 해지할 수 있다.','계약 기간 중이라도 어느 한쪽이 '+F(v.termNotice)+'일 전에 서면으로 알리면 계약을 해지할 수 있다.','해지 뒤의 정산과 재고 회수는 정산 조항과 재고 회수 조항에 따른다.']],
    a.nda,a.etc]}},
- display:{name:'프라임 매대 (4주 50만 원)',tag:'프라임 매대',title:n=>n+' 프라임 매대 계약서',sub:'브랜드 전용 선반 1칸 이용 · 위탁판매',eyebrow:'PRIME SHELF AGREEMENT',
+ display:{attach:true,name:'프라임 매대 (4주 50만 원)',tag:'프라임 매대',title:n=>n+' 프라임 매대 계약서',sub:'브랜드 전용 선반 1칸 이용 · 위탁판매',eyebrow:'PRIME SHELF AGREEMENT',
   defaults:(()=>{const d=Object.assign({weeks:4,renewPayDays:3,rate:50,size:'1,200 × 400mm 선반 1칸',place:'',initQty:'선반 1칸에 맞춰 협의',fee:500000},COMMON,{termNotice:7});delete d.noticeDays;return d})(),
   intro:'갑과 을은 을의 약국 안 프라임 매대를 갑의 브랜드 전용으로 이용하고 갑의 제품을 위탁판매하는 데 합의하고, 다음과 같이 계약을 체결한다.',
   summary:v=>[['계약 방식','프라임 매대(브랜드 전용 선반) 이용 + 위탁판매'],['매대 규격',esc(v.size)+', 한 브랜드 단독'],['진열비',esc(v.weeks)+'주 '+won(v.fee)+'원 (VAT 별도)'],['매대 위치',v.place?esc(v.place):'구좌 안에서 협의하여 선택, 을이 보장'],
@@ -355,7 +362,7 @@ const TPL={
 (function(){const d=TPL.display,RP=[['프라임 매대(브랜드 전용 선반)','프리미엄 진열장(브랜드 전용 진열장 1대)'],['프라임 매대를','프리미엄 진열장을'],['프라임 매대는','프리미엄 진열장은'],['매대를','진열장을'],['매대는','진열장은'],['프라임 매대','프리미엄 진열장'],['매대','진열장']];
   const tx=x=>typeof x==='string'?RP.reduce((a,r)=>a.split(r[0]).join(r[1]),x):Array.isArray(x)?x.map(tx):(x&&typeof x==='object')?Object.keys(x).reduce((o,k)=>(o[k]=tx(x[k]),o),{}):x;
   const sv=v=>Object.assign({},v,{size:'\u0001',place:v.place?'\u0002':''}),back=(x,v)=>typeof x==='string'?x.split('\u0001').join(esc(v.size||'')).split('\u0002').join(esc(v.place||'')):Array.isArray(x)?x.map(y=>back(y,v)):(x&&typeof x==='object')?Object.keys(x).reduce((o,k)=>(o[k]=back(x[k],v),o),{}):x;
-  TPL.solo={name:'프리미엄 진열장 (4주 150만 원)',tag:'프리미엄 진열장',title:n=>n+' 프리미엄 진열장 계약서',sub:'브랜드 전용 진열장 1대 이용 · 위탁판매',eyebrow:'PREMIUM DISPLAY AGREEMENT',
+  TPL.solo={attach:true,name:'프리미엄 진열장 (4주 150만 원)',tag:'프리미엄 진열장',title:n=>n+' 프리미엄 진열장 계약서',sub:'브랜드 전용 진열장 1대 이용 · 위탁판매',eyebrow:'PREMIUM DISPLAY AGREEMENT',
    defaults:Object.assign({},d.defaults,{rate:60,size:'1,200 × 400 × 1,800mm 진열장 1대',initQty:'진열장 1대에 맞춰 협의',fee:1500000}),
    intro:tx(d.intro),summary:v=>back(tx(d.summary(sv(v))),v),articles:(v,o)=>back(tx(d.articles(sv(v),o)),v)};
   const r=TPL.rental;delete TPL.rental;TPL.rental=r;})();
@@ -378,8 +385,10 @@ function docHTML(c,opt){opt=opt||{};fillVars(c);const blank=!!opt.blank,t=tplOf(
   const pbox=(tag,role,rows)=>'<div class="party"><div class="ptag"><b>'+tag+'</b><span>'+esc(role)+'</span></div>'+rows+'</div>';
   const parties='<div class="parties">'+(ourGap?pbox('갑',ourRole,ourRows)+pbox('을',venRole,venRows):pbox('갑',venRole,venRows)+pbox('을',ourRole,ourRows))+'</div>'+
     (T3?'<div class="parties"><div class="party"><div class="ptag"><b class="w">컨설팅사</b><span>'+esc(T3.role)+'</span></div><div class="g2">'+prow('대표자',T3.ceo)+prow('사업자등록번호',T3.bizno)+'</div>'+prow('주소',T3.addr)+'</div></div>':'');
-  const sum=t.summary(v,o).map(r=>'<div class="sm"><span class="sk">'+r[0]+'</span><span class="sv">'+r[1]+'</span></div>').join('');
+  const atts=(!blank&&t.attach&&c.atts||[]).filter(a=>D.files&&D.files[a.id]);
+  const sum=t.summary(v,o).map(r=>(atts.length&&r[0]==='진열비')?[r[0],r[1]+' · 별첨 참여 확인서 기준']:r).map(r=>'<div class="sm"><span class="sk">'+r[0]+'</span><span class="sv">'+r[1]+'</span></div>').join('');
   let arts=t.articles(v,o);
+  if(atts.length)arts=arts.map(a=>(a[0]==='진열비'&&Array.isArray(a[1]))?[a[0],a[1].concat(['구좌, 이용 기간, 부가 옵션과 금액의 내역은 별첨 참여 확인서에 따른다. 그 밖의 조건이 확인서와 다를 때에는 이 계약서가 우선한다.'])]:a);
   const sp=(t.specials?t.specials(v):[]).concat((!blank&&c.special&&c.special.trim())?c.special.split('\n').map(x=>esc(x.trim())).filter(Boolean):[]);
   if(sp.length)arts=arts.concat([['특약 사항',sp]]);
   const ol=a=>'<ol class="cl">'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol>';
@@ -407,7 +416,7 @@ function docHTML(c,opt){opt=opt||{};fillVars(c);const blank=!!opt.blank,t=tplOf(
    '<p class="intro">'+(typeof t.intro==='function'?t.intro(o):t.intro)+'</p>'+
    '<div class="summary"><p class="lab">SUMMARY · 계약 요약</p><div class="smg">'+sum+'</div></div><p class="note">※ 요약은 이해를 돕기 위한 것이며, 조문과 다를 때에는 조문이 우선한다.</p>'+ah+
    '<div class="signpage"><p class="lab">SIGNATURE · 서명</p><p class="signintro">이 계약의 성립을 증명하기 위하여 계약서 '+(t.copies||2)+'통을 작성하고, '+who+' 서명 또는 기명날인한 뒤 각자 1통씩 보관한다.</p>'+
-   '<p class="date">'+date+'</p>'+sign+ap+'</div></div>'}
+   '<p class="date">'+date+'</p>'+sign+ap+'</div>'+atts.map((a,i)=>'<div class="attp"><p class="lab">APPENDIX · 별첨 3'+(atts.length>1?' ('+(i+1)+'/'+atts.length+')':'')+'</p><h2 class="ap">EIGHT NEXT 참여 확인서</h2><img src="'+D.files[a.id]+'" alt=""></div>').join('')+'</div>'}
 function printDoc(c,opt){document.getElementById('print-root').innerHTML=docHTML(c,opt);
   const old=document.title;const V=D.vendors.find(x=>x.id===c.vendorId);
   document.title=tplOf(c).name.replace(/\s*\(.*\)/,'')+' 계약서'+(opt.blank?' (초안)':(V?' - '+V.name:''));
@@ -469,10 +478,35 @@ function vEdit(){const c=D.contracts.find(x=>x.id===S.cid);if(!c){S.view='contra
      fld('상태','<select data-f="status">'+sopt+'</select>')+(c.vars.rentEnd!==undefined?fld('대관 종료일',inp('vars.rentEnd',c.vars.rentEnd,'date')):fld(c.endEdit?'종료일 (직접 수정)':'종료일 (자동 계산)','<div class="endrow"><input id="endv" type="date" '+(c.endEdit?'data-f="endManual"':'disabled')+' value="'+endOf(c)+'"><button class="btn sm" data-a="endEdit">'+(c.endEdit?'자동 계산으로':'수정')+'</button></div>'))+
    '</div><p class="hint" style="margin:12px 0 0">업체가 목록에 없으면 <a href="#" data-a="nav" data-v="vendors">업체 메뉴</a>에서 먼저 등록하세요.</p></div>'+
    (t.noSku?'':'<div class="card"><h2><span class="dot"></span>SKU 관리</h2><p class="hint">판매가와 공급가는 VAT 포함 금액입니다. 공급률이 상한('+esc(c.vars.rate)+'%)을 넘으면 빨갛게 표시됩니다.</p><div id="skuwrap">'+skuTable(c)+'</div><button class="btn sm" data-a="addSku" style="margin-top:10px">+ SKU 추가</button></div>')+
+   (t.attach?'<div class="card" id="attcard"><h2><span class="dot"></span>참여 확인서 첨부</h2><p class="hint">EIGHT NEXT 참여 확인서를 이미지나 PDF로 올리거나, 캡처한 뒤 이 화면에서 Ctrl+V로 붙여넣으세요. 파일을 끌어다 놓아도 됩니다. 계약서 맨 뒤에 별첨으로 인쇄됩니다(초안 출력에는 나오지 않습니다). 금액은 확인서의 공급가 합계에 맞춰 아래 "진열비" 칸을 고쳐 주세요.</p><div id="attwrap">'+attList(c)+'</div><label class="btn sm" style="display:inline-block;margin-top:10px">파일 올리기<input type="file" accept="image/*,application/pdf" multiple data-att="1" hidden></label></div>':'')+
    '<div class="card"><h2><span class="dot"></span>계약 조건</h2><p class="hint">비워 두면 계약서에 빈칸(밑줄)으로 인쇄됩니다.</p><div class="grid g3">'+vf+'</div></div>'+
    '<div class="card"><h2><span class="dot"></span>특약 · 메모</h2><div class="grid">'+fld('특약 사항 (한 줄에 한 항, 계약서 마지막 조항으로 인쇄)','<textarea data-f="special">'+esc(c.special)+'</textarea>','full')+fld('내부 메모 (인쇄되지 않음)','<textarea data-f="memo">'+esc(c.memo)+'</textarea>','full')+'</div></div>'+
   '</div><div class="pvwrap"><div class="pvbar"><button class="btn acc" data-a="printFilled">업체 정보 포함 출력</button><button class="btn" data-a="printBlank">초안 출력 (업체 정보 없이)</button><label><input type="checkbox" id="sealck" '+(S.seal?'checked':'')+'> 우리 도장 찍기</label></div>'+
    '<div class="pv" id="pv"><div class="paper" id="paper">'+docHTML(c,{seal:S.seal})+'</div></div></div></div>'}
+function attList(c){const a=(c.atts||[]).filter(x=>D.files&&D.files[x.id]);if(!a.length)return '<p class="hint" style="margin:0">첨부한 확인서가 없습니다.</p>';
+  return '<div class="atts">'+a.map((x,i)=>'<div class="attt"><img src="'+D.files[x.id]+'" alt=""><span>'+(i+1)+'</span><button class="x" data-a="delAtt" data-id="'+x.id+'" title="삭제">×</button></div>').join('')+'</div>'}
+function attRefresh(c){const w=document.getElementById('attwrap');if(w)w.innerHTML=attList(c);refreshPreview()}
+function toJpeg(src,w,h){const m=1400,sc=Math.min(1,m/w);let cv=document.createElement('canvas');cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(src,0,0,cv.width,cv.height);
+  let q=0.88,u=cv.toDataURL('image/jpeg',q);while(u.length>880000&&q>0.4){q-=0.12;u=cv.toDataURL('image/jpeg',q)}
+  while(u.length>880000&&cv.width>500){const c2=document.createElement('canvas');c2.width=Math.round(cv.width*0.8);c2.height=Math.round(cv.height*0.8);const y=c2.getContext('2d');y.drawImage(cv,0,0,c2.width,c2.height);cv=c2;u=cv.toDataURL('image/jpeg',0.6)}
+  return {src:u,w:cv.width,h:cv.height}}
+function imgOf(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const r=toJpeg(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(u);res([r])};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function loadPdfJs(){return new Promise((res,rej)=>{if(window.pdfjsLib)return res(window.pdfjsLib);const sc=document.createElement('script');sc.src=PDFJS+'pdf.min.js';sc.onload=()=>{if(!window.pdfjsLib)return rej(new Error('pdfjs'));window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';res(window.pdfjsLib)};sc.onerror=()=>rej(new Error('pdfjs'));document.head.appendChild(sc)})}
+async function pdfOf(file){const lib=await loadPdfJs();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const out=[];
+  for(let i=1;i<=Math.min(doc.numPages,6);i++){const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:1400/v0.width});const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+    await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;out.push(toJpeg(cv,cv.width,cv.height))}
+  return out}
+async function addFiles(files){const c=D.contracts.find(x=>x.id===S.cid);if(!c||!tplOf(c).attach)return;let n=0;
+  for(const f of files){const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');if(!pdf&&!/^image\//.test(f.type||''))continue;
+    try{if(pdf)toast('PDF를 읽는 중입니다…');const pages=pdf?await pdfOf(f):await imgOf(f);
+      pages.forEach(r=>{const id=uid();D.files=D.files||{};D.files[id]=r.src;c.atts=c.atts||[];c.atts.push({id:id,w:r.w,h:r.h});n++})}
+    catch(e){toast(pdf?'PDF를 읽지 못했습니다. 인터넷 연결을 확인하거나 이미지로 올려 주세요.':'이미지를 읽지 못했습니다.')}}
+  if(n){save();attRefresh(c);toast('확인서 '+n+'장을 첨부했습니다. 진열비 금액을 확인해 주세요.')}}
+document.addEventListener('paste',e=>{if(S.view!=='edit')return;const c=D.contracts.find(x=>x.id===S.cid);if(!c||!tplOf(c).attach)return;
+  const fs=[...((e.clipboardData||{}).items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addFiles(fs)}});
+document.addEventListener('dragover',e=>{if(S.view==='edit'&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+document.addEventListener('drop',e=>{if(S.view!=='edit'||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();addFiles([...e.dataTransfer.files])});
 function skuTable(c){const cap=Number(c.vars.rate)||0;
   const rows=c.skus.map((s,i)=>{const r=(s.price&&s.supply)?Math.round(s.supply/s.price*1000)/10:null;
     return '<tr><td style="width:24%"><input data-s="'+i+'" data-k="name" value="'+esc(s.name||'')+'" placeholder="제품명"></td><td style="width:17%"><input data-s="'+i+'" data-k="barcode" value="'+esc(s.barcode||'')+'" placeholder="880…" inputmode="numeric"></td>'+
@@ -520,7 +554,8 @@ app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)re
   else if(a==='blank'){printDoc(newContract(el.dataset.t),{blank:true})}
   else if(a==='open'){S.cid=el.dataset.id;S.view='edit';render();window.scrollTo(0,0)}
   else if(a==='endEdit'){if(c.endEdit){c.endEdit=false}else{c.endEdit=true;c.endManual=c.endManual||autoEnd(c)}save();render();const ev=document.getElementById('endv');if(ev&&c.endEdit)ev.focus()}
-  else if(a==='delC'){if(confirm('이 계약서를 삭제할까요? 되돌릴 수 없습니다.')){D.contracts=D.contracts.filter(x=>x.id!==S.cid);save();S.view='contracts';S.cid=null;render()}}
+  else if(a==='delAtt'){c.atts=(c.atts||[]).filter(x=>x.id!==el.dataset.id);if(D.files)delete D.files[el.dataset.id];save();attRefresh(c)}
+  else if(a==='delC'){if(confirm('이 계약서를 삭제할까요? 되돌릴 수 없습니다.')){(c.atts||[]).forEach(x=>{if(D.files)delete D.files[x.id]});D.contracts=D.contracts.filter(x=>x.id!==S.cid);save();S.view='contracts';S.cid=null;render()}}
   else if(a==='addSku'){c.skus.push({id:uid(),name:'',barcode:'',spec:'',price:'',supply:'',qty:'',expiry:''});save();document.getElementById('skuwrap').innerHTML=skuTable(c);refreshPreview();
     const ins=document.querySelectorAll('#skuwrap input[data-k=name]');ins[ins.length-1].focus()}
   else if(a==='delSku'){c.skus.splice(Number(el.dataset.i),1);save();document.getElementById('skuwrap').innerHTML=skuTable(c);refreshPreview()}
@@ -553,6 +588,7 @@ app.addEventListener('input',e=>{const el=e.target;const c=D.contracts.find(x=>x
 app.addEventListener('change',e=>{const el=e.target;const c=D.contracts.find(x=>x.id===S.cid);
   if(el.id==='sealck'){S.seal=el.checked;refreshPreview();return}
   if(el.dataset.imp){const f=el.files[0];if(f)importJSON(f);return}
+  if(el.dataset.att){const fs=[...el.files];el.value='';addFiles(fs);return}
   if(el.dataset.dow&&c){const set=new Set(c.vars.opDow||[]);if(el.checked)set.add(el.dataset.dow);else set.delete(el.dataset.dow);c.vars.opDow=['월','화','수','목','금','토','일'].filter(d=>set.has(d));save();refreshPreview();return}
   if(el.dataset.seal!=null){const file=el.files[0];if(!file)return;const i=Number(el.dataset.seal);const rd=new FileReader();
     rd.onload=()=>{const im=new Image();im.onload=()=>{const m=420,sc=Math.min(1,m/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);
