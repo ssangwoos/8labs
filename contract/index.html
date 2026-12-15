@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EIGHT 계약서 관리</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;700&display=swap">
+<style>
+:root{--olive:#354215;--olive2:#46571D;--orange:#F26522;--orange2:#C94F12;--n1:#F8F4E8;--n2:#E9E0D3;--n3:#C8BFB6;--ink:#1F2410;--mute:#6F705F;--white:#FFFDF8;
+--sans:"Noto Sans KR","Noto Sans CJK KR","Pretendard","Malgun Gothic",sans-serif;--serif:"Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo","Batang",serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--sans);color:var(--ink);background:var(--n1);font-size:14px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+/* ---------- 앱 화면 ---------- */
+#app{display:flex;min-height:100vh}
+.side{width:216px;flex:none;background:var(--olive);color:var(--n1);padding:26px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.logo{font-weight:900;font-size:26px;letter-spacing:1px;padding:0 10px}
+.logo small{display:block;font-size:11px;font-weight:500;letter-spacing:2.5px;color:#C9D2A8;margin-top:2px}
+.nav{margin-top:26px;display:flex;flex-direction:column;gap:4px}
+.nav button{background:none;border:none;color:#DDE3C4;text-align:left;padding:10px 12px;border-radius:10px;font-weight:500}
+.nav button:hover{background:#3F4E19}
+.nav button.on{background:var(--n1);color:var(--olive);font-weight:700}
+.sync{margin-top:auto;font-size:12px;line-height:1.5;padding:12px;border-radius:12px;background:#2B360F;color:#DDE3C4}
+.sync b{display:block;color:var(--n1);margin-bottom:2px}
+.sync.warn b{color:#FFB48A}
+.main{flex:1;min-width:0;padding:30px 34px 60px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+.top h1{font-size:24px;margin:0;font-weight:900;letter-spacing:-.3px}
+.top .sp{flex:1}
+.btn{border:1.5px solid var(--olive);background:var(--white);color:var(--olive);padding:8px 14px;border-radius:999px;font-weight:700;font-size:13px}
+.btn:hover{background:var(--n2)}
+.btn.pri{background:var(--olive);color:var(--n1)}
+.btn.pri:hover{background:var(--olive2)}
+.btn.acc{background:var(--orange);border-color:var(--orange);color:#fff}
+.btn.acc:hover{background:var(--orange2);border-color:var(--orange2)}
+.btn.ghost{border-color:var(--n3);color:var(--mute);font-weight:500}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.del{border-color:#D9B7A6;color:#A8431A;font-weight:500}
+.card{background:var(--white);border:1px solid var(--n2);border-radius:16px;padding:20px 22px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--orange)}
+.hint{color:var(--mute);font-size:12.5px;margin:0 0 12px}
+table.list{width:100%;border-collapse:collapse}
+table.list th{font-size:12px;color:var(--mute);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1.5px solid var(--olive)}
+table.list td{padding:11px 10px;border-bottom:1px solid var(--n2);vertical-align:middle}
+table.list tr.row:hover td{background:var(--n1);cursor:pointer}
+.empty{padding:34px 10px;text-align:center;color:var(--mute)}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--n2);color:var(--olive)}
+.tag.t-display{background:#FDE3D3;color:var(--orange2)} .tag.t-solo{background:var(--orange);color:#fff}
+.tag.s-체결{background:var(--olive);color:var(--n1)}
+.tag.s-종료{background:var(--n3);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld.full{grid-column:1/-1}
+.fld label{font-size:12px;color:var(--mute);font-weight:500}
+.fld input,.fld select,.fld textarea{border:1px solid var(--n3);border-radius:9px;padding:8px 10px;background:#fff;width:100%;min-width:0}
+.fld input:focus,.fld select:focus,.fld textarea:focus,.sku input:focus{outline:2px solid var(--orange);outline-offset:0;border-color:var(--orange)}
+.fld textarea{min-height:70px;resize:vertical}
+.tpl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tplc{border:1.5px solid var(--n2);border-radius:14px;padding:16px 18px;background:var(--n1)}
+.tplc h3{margin:0 0 4px;font-size:15px}
+.tplc p{margin:0 0 12px;color:var(--mute);font-size:12.5px}
+.tplc .r{display:flex;gap:8px;flex-wrap:wrap}
+/* 편집 화면 */
+.edit{display:grid;grid-template-columns:minmax(420px,1fr) minmax(360px,46%);gap:20px;align-items:start}
+.pvwrap{position:sticky;top:16px}
+.pvbar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.pvbar label{font-size:12.5px;display:flex;align-items:center;gap:5px;color:var(--mute)}
+.pv{height:calc(100vh - 120px);overflow:auto;background:var(--n3);border-radius:14px;padding:16px}
+.paper{background:#fff;width:210mm;padding:18mm 18mm 20mm;margin:0 auto;box-shadow:0 2px 14px rgba(31,36,16,.18);transform-origin:top left}
+.sku{width:100%;border-collapse:collapse;font-size:12.5px}
+.sku th{font-size:11.5px;color:var(--mute);font-weight:500;padding:4px 3px;text-align:left;white-space:nowrap}
+.sku td{padding:2px 3px}
+.sku input{width:100%;border:1px solid var(--n3);border-radius:7px;padding:6px 7px;background:#fff;min-width:0}
+.sku input.num{text-align:right}
+.sku .rate{white-space:nowrap;font-weight:700;text-align:right;padding-right:6px}
+.sku .rate.over{color:#C62F0E}
+.sku .x{border:none;background:none;color:#A8431A;font-size:16px;line-height:1;padding:4px 6px}
+.dow{display:flex;gap:6px;flex-wrap:wrap}
+.dow label{cursor:pointer}
+.dow input{position:absolute;opacity:0;pointer-events:none}
+.dow span{display:inline-block;min-width:40px;text-align:center;padding:7px 0;border:1.5px solid var(--n3);border-radius:999px;background:#fff;font-weight:700;color:var(--mute)}
+.dow input:checked+span{background:var(--olive);border-color:var(--olive);color:var(--n1)}
+.dow input:focus-visible+span{outline:2px solid var(--orange)}
+.sealbox{display:flex;align-items:center;gap:14px}
+.sealimg{width:84px;height:84px;border:1.5px dashed var(--n3);border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--mute);font-size:12px;overflow:hidden}
+.sealimg img{max-width:100%;max-height:100%}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:var(--n1);padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.on{opacity:1}
+.authwrap{min-height:100vh;width:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.authc{width:100%;max-width:380px;margin:0}
+.authc h2{font-size:18px;margin:14px 0 6px}
+.authc .fld{margin-top:10px}
+.logo2{font-weight:900;font-size:24px;letter-spacing:1px;color:var(--olive)}
+.logo2 small{display:block;font-size:10.5px;font-weight:500;letter-spacing:2.5px;color:var(--mute);margin-top:2px}
+.alinks{display:flex;justify-content:space-between;gap:10px;margin-top:14px;font-size:12.5px}
+.alinks a{color:var(--olive)}
+.sync .btn{background:transparent;color:#DDE3C4;border-color:#56672B}
+#print-root{display:none}
+/* ---------- 계약서 문서 ---------- */
+.doc{font-family:var(--sans);font-size:9.6pt;line-height:1.72;color:var(--ink);word-break:keep-all;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.doc .brand{display:flex;justify-content:space-between;align-items:center;border-bottom:2.2pt solid var(--olive);padding-bottom:7pt;margin-bottom:15pt}
+.doc .brand b{font-weight:900;font-size:13pt;letter-spacing:1.2pt;color:var(--olive)}
+.doc .brand span{font-size:7.4pt;letter-spacing:2.2pt;font-weight:700;color:var(--orange)}
+.doc h1{font-family:var(--serif);font-weight:700;font-size:22pt;line-height:1.3;margin:0;letter-spacing:-.3pt;color:var(--olive)}
+.doc .bar{width:34pt;height:3pt;background:var(--orange);border-radius:2pt;margin:9pt 0 8pt}
+.doc .sub{margin:0 0 18pt;color:var(--mute);font-size:9pt}
+.doc .lab{font-size:7.4pt;letter-spacing:2pt;font-weight:700;color:var(--orange);margin:0 0 6pt}
+.doc .parties,.doc .signs{display:flex;gap:11pt;margin-bottom:10pt}
+.doc .party,.doc .sbox{flex:1;border:.7pt solid var(--n2);border-radius:7pt;padding:10pt 12pt 5pt;background:var(--n1);position:relative;min-width:0}
+.doc .ptag{display:flex;align-items:center;gap:7pt;margin-bottom:5pt;padding-bottom:6pt;border-bottom:.8pt solid var(--olive)}
+.doc .ptag b{width:19pt;height:19pt;border-radius:50%;background:var(--olive);color:var(--n1);font-family:var(--serif);font-size:10.5pt;line-height:19pt;text-align:center;flex:none}
+.doc .ptag span{font-size:8.8pt;font-weight:700;color:var(--olive)}
+.doc .pr{display:flex;align-items:center;gap:8pt;min-height:20pt;border-bottom:.5pt solid var(--n2);font-size:8.8pt}
+.doc .pr:last-child{border-bottom:none}
+.doc .pk{width:56pt;flex:none;color:var(--mute);font-size:8pt}
+.doc .pv2{flex:1;font-weight:500;min-width:0}
+.doc .pv2 .blank{display:block;width:100%;margin:0;border-bottom-color:var(--n3)}
+/*third*/.doc .ptag b.w{width:auto;padding:0 8pt;border-radius:10pt;font-family:var(--sans);font-size:8pt;font-weight:700}
+.doc .g2{display:grid;grid-template-columns:1fr 1fr;column-gap:14pt}
+.doc .g2 .pr:nth-last-child(2){border-bottom:none}
+.doc .lead{margin:0 0 5pt}
+.doc ol.cl li b{color:var(--olive)}
+.doc .intro{margin:0 0 16pt;font-size:9.4pt}
+.doc .summary{background:var(--olive);color:var(--n1);border-radius:8pt;padding:13pt 15pt 8pt;margin-bottom:5pt;break-inside:avoid}
+.doc .summary .lab{color:#FF9A62}
+.doc .smg{display:grid;grid-template-columns:1fr 1fr;column-gap:18pt}
+.doc .sm{display:flex;gap:8pt;padding:5.5pt 0;border-top:.5pt solid #56672B;font-size:8.7pt;line-height:1.55}
+.doc .sk{width:66pt;flex:none;color:#FF9A62;font-weight:700}
+.doc .sv{flex:1}
+.doc .note{font-size:7.8pt;color:var(--mute);margin:0 0 3pt}
+.doc .art{margin-top:14pt;break-inside:avoid}
+.doc .ah{display:flex;align-items:baseline;gap:8pt;border-bottom:.7pt solid var(--olive);padding-bottom:3.5pt;margin-bottom:6.5pt}
+.doc .an{font-family:var(--serif);font-weight:700;font-size:10.8pt;color:var(--orange)}
+.doc .at{font-weight:700;font-size:10.8pt;color:var(--olive)}
+.doc .para{margin:0 0 4pt}
+.doc ol.cl{list-style:none;margin:0;padding:0;counter-reset:c}
+.doc ol.cl li{counter-increment:c;position:relative;padding-left:18pt;margin-bottom:3.2pt}
+.doc ol.cl li::before{content:counter(c);position:absolute;left:0;top:3pt;width:11.5pt;height:11.5pt;border-radius:50%;background:var(--n2);color:var(--olive);font-size:7pt;font-weight:700;line-height:11.5pt;text-align:center}
+.doc .blank{display:inline-block;width:30pt;border-bottom:.7pt solid var(--ink);margin:0 2pt;height:9pt;vertical-align:baseline}
+.doc .fill{font-weight:700;color:var(--olive);border-bottom:.7pt solid var(--orange);padding:0 2pt}
+.doc .signpage{break-before:page;page-break-before:always}
+.doc .signintro{margin:0 0 14pt}
+.doc .date{text-align:center;font-size:11pt;margin:0 0 14pt;letter-spacing:.6pt;font-weight:500}
+.doc .date .blank{width:32pt}
+.doc .signs{margin-bottom:22pt}
+.doc .signs .sbox:only-child{flex:none;width:calc(50% - 5.5pt)}
+.doc .sbox .pr{min-height:26pt}
+.doc .seal{flex:none;width:21pt;height:21pt;border:.7pt solid var(--n3);border-radius:50%;color:var(--n3);font-size:7.5pt;line-height:20pt;text-align:center}
+.doc .sealimg2{position:absolute;right:6pt;bottom:1pt;width:50pt;height:50pt;object-fit:contain;mix-blend-mode:multiply}
+.doc h2.ap{font-family:var(--serif);font-size:12.5pt;margin:0 0 3pt;color:var(--olive)}
+.doc .apnote{font-size:8.4pt;color:var(--mute);margin:0 0 7pt}
+.doc table.ap{border-collapse:collapse;width:100%;font-size:8pt}
+.doc table.ap th{background:var(--olive);color:var(--n1);font-weight:700;padding:5.5pt 4pt;text-align:center;line-height:1.3}
+.doc table.ap td{border-bottom:.5pt solid var(--n2);padding:0 4pt;height:22pt;text-align:center}
+.doc table.ap td.l{text-align:left}
+.doc table.ap tr:nth-child(odd) td{background:#FCFAF3}
+@page{size:A4;margin:18mm 18mm 18mm}
+@media print{
+  html,body{height:auto;background:#fff}
+  #app,.toast{display:none!important}
+  #print-root{display:block}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="print-root"></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+/* ================= 데이터 (Firebase) ================= */
+const CFG={apiKey:"AIzaSyD1LHBaYbxaHfZTOQwZrYqDoNNcJkq-Z_8",authDomain:"promptmarket-c3c3a.firebaseapp.com",projectId:"promptmarket-c3c3a",storageBucket:"promptmarket-c3c3a.firebasestorage.app",messagingSenderId:"235384803267",appId:"1:235384803267:web:ae44b6158c6ce31ebe3776"};
+const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
+const OWNER='8_beauty@naver.com',COLS={parties:'ct_parties',vendors:'ct_vendors',contracts:'ct_contracts'},USERS='ct_users',SETT='ct_settings';
+const uid=()=>Math.random().toString(36).slice(2,10);
+let D={version:1,parties:[],vendors:[],contracts:[],settings:{}};
+let FB=null,user=null,role='',authMode='in',loaded={},unsubs=[],USERLIST=[],SYNC={parties:{},vendors:{},contracts:{},settings:''},cloudState='wait',booted=false; // wait | ok | saving | err
+function norm(){(D.contracts||[]).forEach(c=>{if(c.templateId==='display'&&c.vars&&c.vars.weeks==null){c.vars.weeks=4;delete c.vars.months}if(c.templateId==='display'&&c.vars&&c.vars.renewPayDays==null)c.vars.renewPayDays=3;if(c.templateId==='display'&&c.vars&&c.vars.size==null)c.vars.size='1,200 × 400mm 선반 1칸'});
+  (D.contracts||[]).forEach(c=>{if(c.templateId==='rental'&&c.vars&&!Array.isArray(c.vars.opDow)){c.vars.opDow=['토','일'];c.vars.opHours=c.vars.opHours||'11:00 - 19:00';c.vars.payDate=c.vars.payDate||c.vars.depositDate||'';delete c.vars.opDays;delete c.vars.depositPct;delete c.vars.depositDate;delete c.vars.balanceDate}});
+  D.parties=D.parties||[];D.vendors=D.vendors||[];D.contracts=D.contracts||[];D.settings=D.settings||{}}
+let S={view:'contracts',cid:null,seal:true,vid:null};
+const isOwner=()=>role==='owner',allLoaded=()=>['parties','vendors','contracts','settings'].every(k=>loaded[k]);
+
+/* ================= 저장 (Firestore) ================= */
+let saveT=null,pushing=false,again=false;
+function save(){D.updatedAt=new Date().toISOString();if(!role)return;cloudState='saving';syncUI();clearTimeout(saveT);saveT=setTimeout(push,500)}
+async function push(){if(!role||!FB)return;if(pushing){again=true;return}pushing=true;let ok=true;
+  const meta=()=>({by:user.email,at:FB.fs.serverTimestamp()});
+  try{for(const k of Object.keys(COLS)){const seen={};
+      for(let i=0;i<D[k].length;i++){const x=D[k][i];if(!x.id)x.id=uid();if(k==='parties')x.ord=i;const j=JSON.stringify(x);seen[x.id]=1;
+        if(SYNC[k][x.id]!==j){SYNC[k][x.id]=j;await FB.fs.setDoc(FB.fs.doc(FB.db,COLS[k],x.id),Object.assign({j:j},meta()))}}
+      for(const id of Object.keys(SYNC[k])){if(!seen[id]){delete SYNC[k][id];await FB.fs.deleteDoc(FB.fs.doc(FB.db,COLS[k],id))}}}
+    const sj=JSON.stringify(D.settings||{});if(SYNC.settings!==sj){SYNC.settings=sj;await FB.fs.setDoc(FB.fs.doc(FB.db,SETT,'main'),Object.assign({j:sj},meta()))}
+  }catch(e){console.error(e);ok=false}
+  pushing=false;if(again){again=false;return push()}
+  cloudState=ok?'ok':'err';syncUI();if(!ok)toast('저장하지 못했습니다. 인터넷 연결을 확인해 주세요.')}
+function stopAll(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];loaded={};USERLIST=[];SYNC={parties:{},vendors:{},contracts:{},settings:''};D={version:1,parties:[],vendors:[],contracts:[],settings:{}};booted=false}
+function afterRemote(){if(!allLoaded())return;norm();cloudState=cloudState==='saving'?'saving':'ok';
+  if(!booted){booted=true;render();return}
+  const ae=document.activeElement;if(ae&&app.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){refreshPreview();syncUI();return}
+  render()}
+function listen(){Object.keys(COLS).forEach(k=>{unsubs.push(FB.fs.onSnapshot(FB.fs.collection(FB.db,COLS[k]),sn=>{
+      sn.docChanges().forEach(ch=>{const id=ch.doc.id;
+        if(ch.type==='removed'){if(SYNC[k][id]!==undefined){delete SYNC[k][id];D[k]=D[k].filter(x=>x.id!==id)}return}
+        const j=ch.doc.data().j;if(typeof j!=='string'||SYNC[k][id]===j)return;let o=null;try{o=JSON.parse(j)}catch(e){return}
+        SYNC[k][id]=j;const cur=D[k].find(x=>x.id===id);if(cur){Object.keys(cur).forEach(q=>delete cur[q]);Object.assign(cur,o)}else D[k].push(o)});
+      if(k==='parties')D.parties.sort((a,b)=>(a.ord||0)-(b.ord||0));
+      loaded[k]=true;afterRemote()},e=>{console.error(e);cloudState='err';toast('데이터를 불러오지 못했습니다.');syncUI()}))});
+  unsubs.push(FB.fs.onSnapshot(FB.fs.doc(FB.db,SETT,'main'),d=>{const j=d.exists()?d.data().j:'{}';if(SYNC.settings!==j){SYNC.settings=j;try{D.settings=JSON.parse(j)||{}}catch(e){D.settings={}}}loaded.settings=true;afterRemote()},e=>{console.error(e);loaded.settings=true;afterRemote()}));
+  if(isOwner())unsubs.push(FB.fs.onSnapshot(FB.fs.collection(FB.db,USERS),sn=>{USERLIST=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>a.id.localeCompare(b.id));if(S.view==='data'&&booted){const ae=document.activeElement;if(!(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)))render()}},()=>{}))}
+async function decideRole(){stopAll();role='';
+  if(user){if(user.email===OWNER)role='owner';
+    else if(user.emailVerified){try{const r=await FB.fs.getDoc(FB.fs.doc(FB.db,USERS,user.email.toLowerCase()));if(r.exists())role='member'}catch(e){}}}
+  if(role)listen();render()}
+function exportJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='계약서-data-백업.json';a.click()}
+function importJSON(file){const rd=new FileReader();rd.onload=()=>{let j=null;try{j=JSON.parse(rd.result)}catch(e){}
+    if(!j||!Array.isArray(j.contracts)){toast('계약서 데이터 파일이 아닙니다.');return}
+    let n=0;['parties','vendors','contracts'].forEach(k=>{(j[k]||[]).forEach(x=>{if(!x||!x.id)return;const i=D[k].findIndex(y=>y.id===x.id);if(i>=0)D[k][i]=x;else D[k].push(x);n++})});
+    if(j.settings)D.settings=Object.assign({},D.settings,j.settings);
+    norm();save();S.view='contracts';render();toast('파일에서 '+n+'건을 가져왔습니다.')};rd.readAsText(file)}
+async function addUser(){const e=document.getElementById('uE').value.trim().toLowerCase(),m=document.getElementById('uM').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('이메일을 확인해 주세요.');return}
+  try{await FB.fs.setDoc(FB.fs.doc(FB.db,USERS,e),{memo:m,addedAt:FB.fs.serverTimestamp()});toast('추가했습니다.')}catch(err){toast('추가하지 못했습니다.')}}
+async function delUser(e){if(!confirm(e+' 의 접근 권한을 지울까요?'))return;try{await FB.fs.deleteDoc(FB.fs.doc(FB.db,USERS,e));toast('지웠습니다.')}catch(err){toast('지우지 못했습니다.')}}
+
+/* ================= 도우미 ================= */
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const won=n=>(n===''||n==null||isNaN(n))?'':Number(n).toLocaleString('ko-KR');
+const num=s=>{const v=String(s==null?'':s).replace(/[^0-9.]/g,'');return v===''?'':Number(v)};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const kdate=s=>{if(!s)return '';const [y,m,d]=s.split('-').map(Number);return y+'년 '+m+'월 '+d+'일'};
+function endDate(start,months){if(!start||!months)return '';const [y,m,d]=start.split('-').map(Number);const e=new Date(y,m-1+Number(months),d);e.setDate(e.getDate()-1);
+  return e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0')+'-'+String(e.getDate()).padStart(2,'0')}
+function endOf(c){const v=c.vars;if(v.rentEnd!==undefined)return v.rentEnd||'';if(!c.startDate)return '';if(v.weeks){const [y,m,d]=c.startDate.split('-').map(Number);const e=new Date(y,m-1,d+Number(v.weeks)*7-1);return e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0')+'-'+String(e.getDate()).padStart(2,'0')}return endDate(c.startDate,v.months)}
+const unitOf=v=>v.weeks!=null?[v.weeks,'주']:[v.months,'개월'];
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2600)}
+const BL='<span class="blank"></span>';
+const F=v=>(v===''||v==null)?BL:'<span class="fill">'+esc(v)+'</span>';
+
+/* ================= 계약서 양식 ================= */
+const COMMON={settleDay:5,invoiceDay:10,payWithin:7,objectDays:7,noticeDays:30,shelfIn:12,shelfMin:6,pickupDays:14,cureDays:14,termNotice:30,nda:1};
+const VLAB={months:'계약 기간(개월)',weeks:'계약 기간(주)',rate:'공급률 상한(%)',initQty:'초도 세팅 수량',settleDay:'정산 통보일(익월)',invoiceDay:'계산서 발행일(익월)',payWithin:'대금 지급 기한(계산서 수령 후, 일)',
+  objectDays:'정산 이의 기간(일)',noticeDays:'종료 통보 기한(만료 전, 일)',shelfIn:'납품 시 잔여 유통기한(개월)',shelfMin:'교체 기준 잔여 유통기한(개월)',pickupDays:'종료 후 회수 기한(일)',
+  cureDays:'위반 시정 기간(일)',termNotice:'중도 해지 통보(일 전)',nda:'비밀유지 기간(년)',fee:'진열비(계약 기간당, 원, VAT 별도)',renewPayDays:'연장 진열비 결제 기한(만료 전, 일)',place:'매대 위치',size:'매대 규격',eventName:'행사명',menu:'판매 음식 종류 (예: 버거, 떡볶이, 닭꼬치)',setupTime:'입차·세팅 가능 시각',refundDays:'예치금 반환 기한(영업일)',lateFee:'원상복구 지연 배상(시간당, 원)',keepDays:'잔존 물품 보관 기간(일)',opHours:'영업시간',payDate:'대관료 지급일',spot:'배정 위치 (A35~A39 중, 비우면 "갑이 배정"으로만 인쇄)',rentEnd:'대관 종료일',rentFee:'대관료 공급가(원, VAT 별도)',depositPct:'계약금 비율(%)',depositDate:'계약금 지급일',balanceDate:'잔금 지급일',escrow:'예치금(원)',bank:'입금 계좌 (은행 · 계좌번호 · 예금주)',consultPct:'컨설팅 수수료율(%, 갑·을 각각)',consultAccount:'컨설팅사 입금 계좌'};
+const MONEY=['fee','escrow','lateFee'],DATEV=['rentEnd','payDate'];
+const NUMV=['escrow','refundDays','lateFee','keepDays','depositPct','consultPct','months','weeks','renewPayDays','rate','settleDay','invoiceDay','payWithin','objectDays','noticeDays','shelfIn','shelfMin','pickupDays','cureDays','termNotice','nda','fee','feeDay'];
+function period(c,blank){const u=unitOf(c.vars),m=F(u[0])+u[1];if(blank||!c.startDate)return BL+'년 '+BL+'월 '+BL+'일부터 '+m;
+  return '<span class="fill">'+kdate(c.startDate)+'</span>부터 '+m+'(<span class="fill">'+kdate(endOf(c))+'</span>까지)'}
+function artsCommon(v,o){ // 두 양식이 같이 쓰는 조항
+  return {
+  items:['입점 품목',['입점 품목(SKU)은 갑과 을이 협의하여 정하고 별첨 1에 적는다.','품목을 추가·변경·제외할 때에는 양 당사자가 서면(전자우편, 메신저 포함)으로 합의하고 별첨 1을 고친다.']],
+  price:['판매가와 공급률',['판매가는 갑과 을이 협의하여 SKU별로 정하고 별첨 1에 적는다.','공급가는 협의한 판매가의 '+F(v.rate)+'% 이하(부가가치세 포함)를 기준으로 하되, 갑과 을이 협의하여 SKU별로 조정할 수 있으며, SKU별 공급가는 별첨 1에 적는다.','판매가나 공급가를 바꿀 때에는 사전에 협의한다.','을이 할인 행사를 할 때에는 사전에 갑과 협의한다.']],
+  own:['소유권과 재고 관리',['위탁 제품의 소유권은 판매 전까지 갑에게 있다.','을은 위탁 제품을 선량한 관리자의 주의로 보관·진열한다.','을은 갑이 요청하면 재고 수량을 확인해 알려 준다.']],
+  settle:[o.settleTitle||'정산과 세금계산서',['을은 매월 말일을 기준으로 그 달의 판매 수량을 마감한다.','을은 익월 '+F(v.settleDay)+'일까지 SKU별 판매 수량과 정산 금액(판매 수량 × 공급가)을 갑에게 알려 정산한다.','갑은 정산 내역을 확인한 뒤 익월 '+F(v.invoiceDay)+'일까지 을에게 세금계산서를 발행한다.','을은 세금계산서를 받은 날부터 '+F(v.payWithin)+'일 이내에 갑이 지정한 계좌로 정산 금액을 지급한다.','정산 내역에 이의가 있으면 통보받은 날부터 '+F(v.objectDays)+'일 이내에 알리고, 양 당사자가 재고를 함께 확인하여 바로잡는다.']],
+  term:['계약 기간과 연장',['계약 기간은 '+o.period+'로 한다.','기간 만료 '+F(v.noticeDays)+'일 전까지 어느 한쪽이 서면으로 종료 의사를 알리지 않으면, 이 계약은 같은 조건으로 '+F(unitOf(v)[0])+unitOf(v)[1]+'씩 자동 연장된다.'].concat(v.weeks!=null?[]:['연장할 때마다 갑과 을은 유통기한 관리 조항에 따라 재고의 유통기한을 점검한다.'])],
+  shelf:['유통기한 관리와 교체',['갑은 납품 시점에 유통기한이 '+F(v.shelfIn)+'개월 이상 남은 제품을 납품한다.','갑과 을은 '+(v.weeks!=null?'6개월마다':'계약 연장 시점마다')+' 재고의 유통기한을 함께 점검한다.','점검 결과 유통기한이 '+F(v.shelfMin)+'개월 미만으로 남은 제품은 갑이 새 제품으로 교체한다. 교체에 드는 운송비 등 비용은 갑이 부담한다.','점검 시기가 아니어도 유통기한이 임박한 제품을 발견하면 을은 갑에게 알리고, 갑은 지체 없이 교체한다.']],
+  damage:['파손 제품의 처리',['을의 귀책사유로 파손된 제품은 판매된 것으로 보고, 을은 그 달 정산에 공급가로 포함한다.','납품 당시의 하자, 제품 자체의 결함, 운송 중 파손 등 을의 귀책사유가 아닌 파손은 갑이 부담하며, 갑은 해당 제품을 교체한다.','을은 파손을 발견하면 사진 등 확인 자료와 함께 갑에게 알린다.']],
+  trust:['상호 협력과 신뢰',['갑과 을은 서로를 신뢰하는 동반자로서, 제품이 잘 판매될 수 있도록 성실히 협력한다.','갑은 제품 정보, 소구점, 교육 자료, 테스터·홍보물 등 판매에 필요한 자료를 을에게 제공하도록 노력한다.','을은 제품이 고객의 눈에 잘 띄도록 진열하고, 상담을 통해 제품을 정확하게 안내하도록 노력한다.','양 당사자는 판매 현황과 고객 반응을 공유하고, 판매를 늘리기 위한 방안을 함께 협의한다.']],
+  quality:['제품의 품질과 표시',['갑은 제품이 관련 법령이 정한 허가·신고, 표시·광고 기준을 갖추었음을 보증한다.','제품의 결함이나 표시 위반으로 고객 불만, 회수, 행정 처분, 손해가 생기면 갑이 책임지고 해결한다.','갑이 제공한 홍보물과 문구의 내용에 대한 책임은 갑에게 있다.']],
+  nda:['비밀 유지','갑과 을은 이 계약으로 알게 된 상대방의 공급가, 판매 자료 등 영업상 정보를 상대방의 동의 없이 제3자에게 알리지 않는다. 이 의무는 계약 종료 뒤 '+F(v.nda)+'년 동안 유지된다.'],
+  etc:['그 밖의 사항',['이 계약에 정하지 않은 사항은 양 당사자가 신의와 성실의 원칙에 따라 협의하여 정한다.','이 계약의 변경은 양 당사자의 서면 합의로 한다.','이 계약과 관련한 분쟁은 협의로 해결하되, 해결되지 않으면 을의 소재지를 관할하는 법원을 제1심 관할 법원으로 한다.']]
+  }}
+const TPL={
+ free:{name:'무료 위탁판매 입점',tag:'무료 위탁',title:n=>n+' 무료 위탁 입점 계약서',sub:'입점비 없는 위탁판매 입점',eyebrow:'CONSIGNMENT AGREEMENT',
+  defaults:Object.assign({months:6,rate:50,initQty:'5개 또는 10개'},COMMON,{payWithin:7}),
+  intro:'갑과 을은 갑의 제품을 을의 약국에 무료로 입점하여 위탁판매하는 데 합의하고, 다음과 같이 계약을 체결한다.',
+  summary:v=>[['입점 방식','무료 위탁판매 입점 (입점비·진열비 없음)'],['입점 품목','SKU는 별도 협의, 별첨 1에 기재'],['초도 세팅 수량','SKU당 '+esc(v.initQty)+', SKU별 협의'],['판매가','갑과 을이 협의하여 정함'],
+    ['공급률','협의한 판매가의 '+esc(v.rate)+'% 이하 기준, 협의하여 조정 (VAT 포함)'],['정산','매월 말 마감, 익월 '+esc(v.settleDay)+'일까지 을이 갑에게 정산'],['세금계산서','익월 '+esc(v.invoiceDay)+'일까지 갑이 을에게 발행'],
+    ['계약 기간',esc(v.months)+'개월, 별도 의사표시가 없으면 자동 연장'],['유통기한 관리','연장 시점마다 점검, 짧은 제품은 갑이 교체'],['파손','을의 귀책사유로 파손된 제품은 판매된 것으로 간주']],
+  articles(v,o){const a=artsCommon(v,Object.assign({},o,{rateGuide:true}));return [
+   ['목적','이 계약은 갑이 공급하는 제품을 을이 운영하는 약국에 진열하고 위탁판매하는 데 필요한 조건과 양 당사자의 권리·의무를 정하는 것을 목적으로 한다.'],
+   ['무료 입점',['을은 갑에게 입점비, 진열비, 그 밖에 입점을 이유로 한 비용을 청구하지 않는다.','을의 수익은 판매가와 공급가의 차액으로 한다.','광고, 단독 매대, 팝업 등 별도의 유료 프로그램은 이 계약에 포함하지 않으며, 필요하면 따로 계약한다.']],
+   a.items,
+   ['초도 세팅',['초도 세팅 수량은 SKU당 '+F(v.initQty)+'로 하며, SKU별로 협의하여 별첨 1에 적는다.','갑은 합의한 수량을 을이 지정한 장소로 갑의 비용으로 납품한다.','추가 납품(보충)은 을의 요청에 따라 진행하며, 수량과 일정은 협의한다.']],
+   a.price,a.own,a.settle,a.term,a.shelf,a.damage,a.trust,a.quality,
+   ['계약 종료 시 재고 회수',['계약이 끝나면 을은 판매분을 정산 조항에 따라 정산하고, 남은 재고를 갑에게 반환한다.','갑은 종료일부터 '+F(v.pickupDays)+'일 이내에 재고를 회수하며, 회수 비용은 갑이 부담한다.','갑이 기한 안에 회수하지 않으면 을은 갑에게 알린 뒤 갑의 비용으로 반송할 수 있다.']],
+   ['해지',['어느 한쪽이 이 계약을 위반하고, 상대방의 서면 시정 요구를 받은 날부터 '+F(v.cureDays)+'일 이내에 고치지 않으면 상대방은 계약을 해지할 수 있다.','계약 기간 중이라도 어느 한쪽이 '+F(v.termNotice)+'일 전에 서면으로 알리면 계약을 해지할 수 있다.','해지 뒤의 정산과 재고 회수는 정산 조항과 재고 회수 조항에 따른다.']],
+   a.nda,a.etc]}},
+ display:{name:'프라임 매대 (4주 50만 원)',tag:'프라임 매대',title:n=>n+' 프라임 매대 계약서',sub:'브랜드 전용 선반 1칸 이용 · 위탁판매',eyebrow:'PRIME SHELF AGREEMENT',
+  defaults:(()=>{const d=Object.assign({weeks:4,renewPayDays:3,rate:50,size:'1,200 × 400mm 선반 1칸',place:'',initQty:'선반 1칸에 맞춰 협의',fee:500000},COMMON,{termNotice:7});delete d.noticeDays;return d})(),
+  intro:'갑과 을은 을의 약국 안 프라임 매대를 갑의 브랜드 전용으로 이용하고 갑의 제품을 위탁판매하는 데 합의하고, 다음과 같이 계약을 체결한다.',
+  summary:v=>[['계약 방식','프라임 매대(브랜드 전용 선반) 이용 + 위탁판매'],['매대 규격',esc(v.size)+', 한 브랜드 단독'],['진열비',esc(v.weeks)+'주 '+won(v.fee)+'원 (VAT 별도)'],['매대 위치',v.place?esc(v.place):'구좌 안에서 협의하여 선택, 을이 보장'],
+    ['공급률','협의한 판매가의 '+esc(v.rate)+'% 이하 기준, 협의하여 조정 (VAT 포함)'],['판매 정산','매월 말 마감, 익월 '+esc(v.settleDay)+'일까지 을이 갑에게 정산'],['세금계산서','판매분은 익월 '+esc(v.invoiceDay)+'일까지 갑이 발행'],
+    ['계약 기간',esc(v.weeks)+'주 단위, 만료 '+esc(v.renewPayDays)+'일 전까지 연장 진열비 결제 시 연장'],['진열 원칙','계약한 브랜드만 진열, 타 브랜드와 이종 진열 불가'],['파손','을의 귀책사유로 파손된 제품은 판매된 것으로 간주']],
+  articles(v,o){const a=artsCommon(v,Object.assign({},o,{settleTitle:'판매 정산과 세금계산서'}));return [
+   ['목적','이 계약은 을이 운영하는 약국 안의 프라임 매대를 갑의 브랜드 전용으로 제공하고, 그 매대에서 갑의 제품을 위탁판매하는 데 필요한 조건과 양 당사자의 권리·의무를 정하는 것을 목적으로 한다.'],
+   ['프라임 매대',['프라임 매대는 을의 약국 안에서 한 브랜드가 단독으로 쓰는 유료 진열 구좌이다. 규격: '+F(v.size),'갑은 을과 협의하여 프라임 매대 구좌 안에서 위치를 선택한다. 위치: '+F(v.place)+' (상세는 별첨 2)','을은 계약 기간 동안 갑이 선택한 매대를 보장한다.','매장 진열 사정으로 불가피하게 위치를 조정해야 할 때에는 을이 사전에 갑에게 알리고 조정한다.']],
+   ['진열 원칙',['프라임 매대에는 이 계약으로 정한 갑의 브랜드 제품만 진열한다.','다른 브랜드 제품과 섞어 진열하는 이종 진열은 하지 않는다.','이종 진열이 필요한 때에는 갑과 을이 사전에 협의하여 정한다.']],
+   ['진열비',['진열비는 계약 기간 '+F(v.weeks)+'주당 '+F(won(v.fee))+'원(부가가치세 별도)으로 한다.','갑은 진열비를 을이 지정한 계좌로 지급하며, 을은 세금계산서를 발행한다.','첫 계약 기간의 진열비는 계약 체결일부터 7일 이내, 늦어도 계약 시작일 전까지 지급한다.','연장하는 계약 기간의 진열비는 계약 기간과 연장 조항에 따라 기간 만료 '+F(v.renewPayDays)+'일 전까지 결제한다.','진열비는 매대 이용의 대가이며, 제품 판매 실적과 관계없이 발생한다.']],
+   a.items,
+   ['초도 세팅',['초도 세팅 수량은 '+F(v.initQty)+'로 하며, SKU별 수량은 별첨 1에 적는다.','갑은 합의한 수량을 을이 지정한 장소로 갑의 비용으로 납품하며, 보충 납품의 수량과 일정은 협의한다.','매대에 함께 두는 홍보물은 갑이 준비하며, 비치 전에 을의 확인을 받는다.']],
+   a.price,a.own,a.settle,
+   ['계약 기간과 연장',['계약 기간은 '+o.period+'로 한다.','계약을 연장하려면 갑은 기간 만료 '+F(v.renewPayDays)+'일 전까지 다음 계약 기간의 진열비를 결제하여야 하며, 결제가 확인되면 이 계약은 같은 조건으로 '+F(v.weeks)+'주 연장된다.','기한까지 결제가 이루어지지 않으면 이 계약은 기간 만료로 종료되고, 을은 해당 매대를 다른 브랜드에 제공할 수 있다.']],
+   a.shelf,a.damage,a.trust,
+   ['콘텐츠 촬영 협조',['갑이 콘텐츠 촬영을 위해 약국을 방문할 때, 을은 갑이 원활하게 촬영할 수 있도록 협조한다.','갑은 촬영 일정을 사전에 을과 협의하고, 약국의 영업과 고객 이용에 지장을 주지 않도록 한다.']],
+   a.quality,
+   ['계약 종료 시 정산과 회수',['계약이 종료되면 갑과 을은 판매분을 정산하고, 정산 뒤 갑은 남은 재고를 회수한다.','갑은 종료일부터 '+F(v.pickupDays)+'일 이내에 재고를 회수하며, 회수 비용은 갑이 부담한다.','갑이 기한 안에 회수하지 않으면 을은 갑에게 알린 뒤 갑의 비용으로 반송할 수 있다.']],
+   ['해지와 진열비 정산',['어느 한쪽이 이 계약을 위반하고, 상대방의 서면 시정 요구를 받은 날부터 '+F(v.cureDays)+'일 이내에 고치지 않으면 상대방은 계약을 해지할 수 있다.','계약 기간 중이라도 어느 한쪽이 '+F(v.termNotice)+'일 전에 서면으로 알리면 계약을 해지할 수 있다.','을의 귀책사유로 해지되면 을은 이미 받은 진열비 중 남은 기간에 해당하는 금액을 일할 계산하여 돌려준다.','갑의 사정이나 귀책사유로 해지되면 이미 지급한 해당 계약 기간의 진열비는 돌려주지 않는다.']],
+   a.nda,a.etc]}}
+ ,rental:{name:'푸드트럭 대관 (성수AK부동산)',tag:'푸드트럭 대관',title:()=>'푸드트럭 대관 계약서',sub:'에이트 성수 스퀘어 푸드트럭 · 마당 일부 단기 대관',partyDefault:'eight-square',eyebrow:'VENUE RENTAL AGREEMENT',
+  ourSide:'갑',roles:{our:'대관 장소 제공',vendor:'대관자'},noSku:true,noUnit:true,copies:3,
+  get third(){const t=(D.settings||{}).third||{};return {role:t.name||'컨설팅사',name:t.name||'',ceo:t.ceo||'',bizno:t.bizno||'',addr:t.addr||''}},
+  defaults:{eventName:'에이트 성수 스퀘어 푸드트럭',menu:'',opDow:[],opHours:'11:00 - 19:00',setupTime:'오전 10시',spot:'',rentEnd:'',fee:'',payDate:'',escrow:200000,refundDays:5,lateFee:'',keepDays:7,bank:'',consultPct:10,consultAccount:''},
+  specials(v){return [
+   '‘본 계약’은 상가건물 임대차보호법에 해당하지 아니하는 것을 전제로 한 단기 대관 계약이다.',
+   '현 상태에서의 계약이며, ‘을’은 대관기간 중 연속된 영업일의 첫날 '+F(v.setupTime)+'부터 입차 및 세팅을 할 수 있고, 연속된 영업일의 마지막 날 20시까지 원상복구 및 청소 후 차량과 집기를 철수한다(영업일이 하루인 경우 그 날을 기준으로 한다). 연속된 영업일 사이 야간에 대관 장소에 둔 차량 및 집기의 도난·파손 등에 대한 관리 책임은 ‘을’에게 있다.',
+   '대관료에는 입점 신청서에 기재된 범위의 공과금(수도, 전기 등)이 포함되어 있다. ‘을’은 입점 신청서에 기재된 시설물의 종류 및 규모, 전기·수도 사용 범위 등을 준수하여야 하며, ‘갑’의 사전 동의 없이 이를 초과하여 사용하거나 추가 시설물 및 장비를 설치할 수 없다. 초과 사용분은 ‘을’이 부담한다.',
+   '건물 공사 등 ‘갑’ 측의 사유로 정상적인 영업이 불가능한 경우, 또는 ‘갑’의 대관 장소 관할 구청(성동구청)의 허가·신고 수리가 이루어지지 않아 ‘을’이 철수하는 경우, ‘갑’은 정상적인 영업이 이루어지지 못한 일수에 해당하는 대관료를 일할 계산하여 ‘을’에게 반환한다. 단, 그 밖의 ‘을’의 귀책사유로 인하여 영업이 불가능한 경우에는 반환하지 아니한다.',
+   '‘을’은 영업을 하지 않는 날에는 푸드트럭, 부스, 집기 및 기타 영업 관련 시설물을 대관 장소에 남겨두어서는 아니 되며, ‘갑’의 사전 동의 없이 해당 장소를 시설물의 보관 또는 적치 용도로 사용할 수 없다.',
+   '‘을’은 제1조에 기재된, 사전에 협의된 판매 음식 이외의 음식을 판매할 수 없다. ‘을’은 계약기간 동안 사전에 합의된 메뉴 구성 및 판매가격을 준수하여야 하며, ‘갑’의 사전 승인 없이 판매 음식의 종류나 메뉴를 추가·변경하거나 판매가격을 변경할 수 없다.',
+   '‘갑’은 행사에 참여하는 푸드트럭 간 판매 음식이 서로 시너지를 낼 수 있도록 구성하고, ‘을’은 ‘갑’의 메뉴 구성 및 조정에 협조한다.',
+   '대관 장소의 기본적인 청소, 폐기물 수거(음식물 쓰레기 등 포함) 및 원상복구 의무는 ‘을’에게 있다. 제2조의 예치금(시설보증금)은 ‘을’이 원상복구 의무를 충분히 이행하지 않았을 경우 발생하는 추가 비용을 담보하기 위한 금액으로, 대관료와는 별도로 예치한다. 청소 및 원상복구가 정상적으로 완료된 경우 ‘갑’은 확인 후 예치금 전액을 ‘을’에게 반환한다. 추가 조치가 필요한 경우 실제 발생한 비용을 예치금에서 차감한 후 잔액을 반환하며, 해당 비용이 예치금을 초과하는 경우 초과분은 ‘을’이 부담한다.',
+   '‘을’이 약정된 대관기간 종료일 20시까지 원상복구를 완료하지 못한 경우, ‘을’은 초과된 시간당 금 '+F(v.lateFee===''?'':won(v.lateFee))+'원을 ‘갑’에게 지급하며, ‘갑’은 이를 예치금에서 공제할 수 있다.']},
+  calc(v){const f=Number(v.fee)||0;if(!f)return null;const vat=Math.round(f*0.1);return {f,vat,tot:f+vat}},
+  opText(v,plain){const all=['월','화','수','목','금','토','일'],d=all.filter(x=>(v.opDow||[]).includes(x));const day=d.length===7?'기간 중 매일 영업':(d.length?'기간 중 '+esc(d.join('·'))+'요일 영업':(plain?'영업 요일은 제1조에 기재':'기간 중 '+BL+'요일 영업'));return day+(v.opHours?', '+esc(v.opHours):'')},
+  opCount(c){if(!c.startDate||!c.vars.rentEnd)return '';const names=['일','월','화','수','목','금','토'];let n=0;const a=new Date(c.startDate+'T00:00:00'),b=new Date(c.vars.rentEnd+'T00:00:00');if(b<a||(b-a)/864e5>800)return '';for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){if((c.vars.opDow||[]).includes(names[d.getDay()]))n++}return n},
+  days(c){if(!c.startDate||!c.vars.rentEnd)return '';const a=new Date(c.startDate),b=new Date(c.vars.rentEnd);const n=Math.round((b-a)/864e5)+1;return n>0?n:''},
+  term(o){const c=o.c;if(o.blank||!c.startDate||!c.vars.rentEnd)return BL+'년 '+BL+'월 '+BL+'일 ~ '+BL+'년 '+BL+'월 '+BL+'일 ('+this.opText(c.vars)+')';
+    return '<span class="fill">'+kdate(c.startDate)+'</span> ~ <span class="fill">'+kdate(c.vars.rentEnd)+'</span> ('+this.opText(c.vars)+')'},
+  intro(o){const P=o.P,V=o.V;return '['+esc(P.name)+']('+esc(P.ceo)+' 대표, 이하 ‘갑’)과 대관자인 ['+(V.name?esc(V.name):BL)+']('+(V.ceo?esc(V.ceo):BL)+' 대표, 이하 ‘을’), 그리고 [성수AK부동산 공인중개사사무소](이하 ‘컨설팅사’)는 ‘갑’의 장소 대관과 관련하여 다음과 같이 대관 계약(이하 ‘본 계약’)을 체결한다.'},
+  summary(v,o){const m=this.calc(v);const d=o.blank?'':this.days(o.c);return [['행사명',esc(v.eventName)],['대관 장소','성수이로18길 5, 1층 마당 일부 ('+(v.spot?esc(v.spot):'A35–A39 중 갑이 배정')+')'],
+    ['대관 기간',(!o.blank&&o.c.startDate&&v.rentEnd)?o.c.startDate+' ~ '+v.rentEnd:'계약서 제1조에 기재'],['판매 음식',v.menu?esc(v.menu):'계약서 제1조에 기재'],['영업',this.opText(v,true)+((!o.blank&&this.opCount(o.c)!=='')?' · 영업일 '+this.opCount(o.c)+'일':'')],['대관료',m?won(m.tot)+'원 (VAT 포함)':'계약서 제2조에 기재'],
+    ['대관료 납부','계약 체결 시 전액 납부'],['예치금',(v.escrow===''?'계약서 제2조에 기재':won(v.escrow)+'원')+' (시설보증금), 퇴실 확인 후 '+esc(v.refundDays)+'영업일 내 반환'],
+    ['컨설팅 수수료','갑·을 각각 총 대관료의 '+esc(v.consultPct)+'% (VAT 별도)'],['세팅 · 원상복구',esc(v.setupTime)+'부터 세팅, 종료일 20시까지 원상복구']]},
+  articles(v,o){const m=this.calc(v);const W=x=>m?'<span class="fill">'+won(x)+'</span>':BL;const dt=x=>(!o.blank&&x)?'<span class="fill">'+kdate(x)+'</span>':BL+'년 '+BL+'월 '+BL+'일';
+   return [
+   ['계약의 내용',{lead:'‘갑’은 ‘을’이 진행하는 다음의 행사가 원활히 이루어질 수 있도록 최선의 협조를 다하여야 한다.',items:['행사명: '+F(v.eventName),'판매 음식: '+F(v.menu),'대관기간: '+this.term(o),'대관장소: 서울특별시 성동구 성수이로18길 5, 1층 마당 일부 (상세 위치는 A35 - A39 중 ‘갑’이 배정함'+(v.spot?', 배정 위치: <span class="fill">'+esc(v.spot)+'</span>':'')+')']}],
+   ['대관료',{lead:'‘을’은 ‘본 계약’ 체결 시 아래와 같이 ‘갑’이 지정한 계좌로 대관료를 납부하여야 하며, 납부하지 않을 시 본 계약은 무효로 한다. ‘갑’은 ‘을’에게 증빙자료로 세금계산서를 발행한다.',
+     items:['대관료: '+W(m&&m.tot)+'원 (공급가 '+W(m&&m.f)+'원, 부가세 '+W(m&&m.vat)+'원)','납부 방법: 대관료 전액(부가세 포함)을 '+dt(v.payDate)+'까지 일시에 지급한다.','예치금: '+F(v.escrow===''?'':won(v.escrow))+'원 (시설보증금으로 대관료와 함께 예치하며, ‘갑’이 깨끗하게 퇴실한 것을 확인한 후 대관 종료일을 포함하여 '+F(v.refundDays)+'영업일 이내에 반환한다. 공제할 금액이 있는 경우 그 내역을 ‘을’에게 알리고 잔액을 반환한다)','입금계좌: '+F(v.bank||o.P.account)]}],
+   ['대관기간','‘본 계약’에 의한 대관기간(행사기간)은 '+((!o.blank&&o.c.startDate&&v.rentEnd)?'<span class="fill">'+kdate(o.c.startDate)+'</span>부터 <span class="fill">'+kdate(v.rentEnd)+'</span>까지':BL+'년 '+BL+'월 '+BL+'일부터 '+BL+'년 '+BL+'월 '+BL+'일까지')+'로 한다.'],
+   ['당사자의 권리와 의무',{lead:'‘을’은 대관 장소를 대관함에 있어 다음 각호를 성실히 이행하여야 한다.',items:[
+     '<b>시설물 관리 및 원상복구.</b> ‘을’은 선량한 관리자의 주의의무를 다하여 대관 공간 및 그 내부 시설물·설비를 사용·관리하여야 하며, ‘갑’의 사전 동의 없이 시설물 및 설비의 위치를 변경하거나 임의로 설치·철거할 수 없다. 대관 공간의 사용이 종료된 경우 ‘을’은 사용한 모든 장소 및 시설물을 행사 진행 전의 상태로 원상복구하여야 한다. ‘을’의 귀책사유로 시설물이 훼손되거나 원상복구가 이루어지지 않은 경우 ‘갑’은 ‘을’에게 원상복구를 요구할 수 있으며, 이에 소요되는 비용 및 관련 손해는 ‘을’이 부담한다.',
+     '<b>원상복구 미이행 및 잔존 물품 처리.</b> ‘을’이 대관기간 종료일까지 원상복구를 완료하지 않거나 대관 관련 시설물 및 물품을 반출하지 않은 경우, ‘갑’은 ‘을’에게 통지한 후 잔존 시설물·물품의 반출·보관 등 필요한 조치를 취할 수 있다. ‘을’이 통지를 받은 날부터 '+F(v.keepDays)+'일 이내에 이를 찾아가지 않는 경우 ‘갑’은 해당 시설물·물품을 처분할 수 있으며, ‘을’은 이에 대하여 민·형사상 이의를 제기하지 않는다. 이와 관련하여 발생하는 원상복구 비용, 반출·보관·처분 비용 및 기타 손해는 ‘을’이 부담하며, ‘갑’은 해당 비용 및 손해액을 예치금에서 우선 공제한 후 예치금으로 충당되지 않는 비용은 ‘을’이 추가로 부담한다.',
+     '<b>안전관리 및 사고 책임.</b> ‘을’은 행사 진행 및 대관 공간 이용과 관련하여 필요한 관리·감독 및 안전사고 예방을 위한 주의의무를 다하여야 하며, 가스·전기·화기 등 조리 설비의 안전과 식품위생을 직접 관리한다. ‘을’의 부주의로 인해 ‘갑’ 또는 제3자에게 인적·물적 피해나 손실(식품위생 사고를 포함한다)이 발생하였을 경우 사고의 귀책 사유는 ‘을’에게 있으며, ‘을’은 즉시 관련 법령에 따라 그 손해를 배상하고 이에 따른 책임을 전적으로 부담한다. ‘을’은 영업배상책임보험 등 필요한 보험에 가입할 것을 권장하며, 미가입으로 인한 불이익은 ‘을’이 부담한다.',
+     '<b>인허가 및 행정처분에 관한 책임.</b> ‘을’은 행사 진행 및 영업행위와 관련하여 필요한 모든 인허가 및 신고 사항을 직접 확인하고 취득·이행하여야 하며, 이에 따른 제반 책임을 부담한다. 인허가 미취득, 신고 의무 위반 또는 영업행위와 관련한 법령 위반 등 ‘을’의 귀책사유로 과태료, 벌금 및 기타 행정처분이 발생한 경우 ‘을’이 이에 대한 책임을 부담한다. 대관 종료 후라도 행사 기간 중 ‘을’의 행위로 인해 발생한 행정처분에 대해서는 동일하게 적용한다.',
+     '<b>불가항력에 따른 계약 해지 및 대관료 반환.</b> 천재지변, 자연재해, 전염병, 정부의 집합금지 명령 등 당사자의 귀책사유 없이 발생한 불가항력적인 사유로 인해 대관 목적의 행사 진행이 불가능하게 된 경우, ‘갑’과 ‘을’은 각자의 손해에 대하여 상호 책임을 묻지 않는다. 이 경우 ‘갑’은 행사를 진행하지 못한 일수에 해당하는 대관료를 일할 계산하여 ‘을’에게 반환하며, 대관료의 배액상환 또는 별도의 손해배상 책임은 부담하지 않는다. 우천, 강설, 한파 등 통상적인 기상 상황은 불가항력으로 보지 않는다. 단, 향후 상호 협의에 따라 대관 일정 변경 등으로 조정할 수 있다.',
+     '<b>대관 운영 및 기타 사항.</b> 정상적인 영업행위에 지장을 미치는 사항이 발생한 경우 ‘갑’과 ‘을’은 상호 협의하여 대관기간 중에도 시정할 수 있도록 한다. 본 계약에서 정하지 아니한 사항은 ‘갑’의 대관 운영 지침에 따른다.']}],
+   ['대관조건의 변경','‘갑’과 ‘을’은 협의 하에 별도의 부속합의서를 작성하여 대관조건을 변경할 수 있다. 다만, 대관조건 변경에 관하여 ‘갑’과 ‘을’ 사이에 협의가 되지 않는 경우에는 기존에 약정한 조건에 따른다.'],
+   ['대관의 해지·해제',['‘갑’과 ‘을’은 계약 체결 후 일방적으로 계약 내용을 변경, 해제할 수 없다. 계약 체결 후 일방적으로 해제 시 ‘갑’은 받은 대관료의 배액을 상환하고, ‘을’은 납부한 대관료를 포기하고 이 계약을 해제할 수 있다.','제1항에도 불구하고 ‘갑’은 ‘을’이 다음 각 호의 어느 하나에 해당하는 경우 시정을 요구할 수 있으며, ‘을’이 지체 없이 시정하지 아니하거나 같은 위반을 반복하는 경우 ‘본 계약’을 해지할 수 있다.<br>1. 입점 신청서에 기재되었거나 ‘갑’이 사전에 안내한 전기 용량 및 전기·수도 사용 범위를 초과하여 사용한 경우<br>2. ‘갑’의 사전 동의 없이 시설물 또는 장비를 추가로 설치하거나, 대관 장소를 보관·적치 용도로 사용한 경우<br>3. 사전에 협의된 판매 음식 이외의 음식을 판매하거나, ‘갑’의 승인 없이 메뉴 또는 판매가격을 변경한 경우<br>4. 가스·전기·화기 등의 안전관리 또는 식품위생 관리를 소홀히 하여 사고의 우려가 있는 경우','제2항에 따라 ‘본 계약’이 해지되는 경우 ‘을’은 즉시 원상복구 후 퇴실하여야 하며, ‘갑’은 남은 기간에 해당하는 대관료를 반환하지 아니한다.']],
+   ['비밀유지','‘갑’과 ‘을’은 본 약정의 체결 및 이행 과정에서 업무상 취득한 정보 및 대관료, 갑의 정보 일체에 대하여 약정기간 중은 물론 약정 만료 후에도 비밀준수 의무를 갖는다. 이를 어김으로 인해 발생하는 피해에 대해 민·형사상 책임을 지기로 한다.'],
+   ['권리·의무의 양도 및 담보제공 금지','‘갑’과 ‘을’은 어느 일방의 사전 동의 없이 ‘본 계약’ 상의 권리, 의무의 전부 또는 일부를 제3자에게 양도, 위임 또는 담보로 제공할 수 없다.'],
+   ['분쟁','본 계약서 및 ‘갑’의 내부 대관 운영 지침에 명시된 내용을 제외하고 대관 시 발생하는 분쟁은 ‘갑’과 ‘을’이 상호 협의하여 해결함을 원칙으로 하며, 합의가 이루어지지 아니할 때에는 관련 법령 및 일반 관례를 준용한다. 분쟁이 발생할 경우 관할 법원은 서울동부지방법원으로 한다.'],
+   ['기타',['‘본 계약’ 당사자 간 발생하는 채무불이행 등과 관련하여 컨설팅사는 책임을 부담하지 않는다.','컨설팅 수수료는 ‘본 계약’의 체결에 따라 ‘갑’과 ‘을’이 각각 총 대관료의 '+F(v.consultPct)+'%(부가세 별도)를 ‘컨설팅사’에게 대관료 지급 완료 시 지불하며 ‘컨설팅사’는 세금계산서를 발행해 주기로 한다.','계약 양 당사자 간의 사정으로 ‘본 계약’이 해제되더라도 컨설팅은 기 이행되었으므로 해당 수수료는 지급한다.','컨설팅사 입금 계좌: '+F(v.consultAccount)]]
+   ]}}
+};
+(function(){const d=TPL.display,RP=[['프라임 매대(브랜드 전용 선반)','프리미엄 진열장(브랜드 전용 진열장 1대)'],['프라임 매대를','프리미엄 진열장을'],['프라임 매대는','프리미엄 진열장은'],['매대를','진열장을'],['매대는','진열장은'],['프라임 매대','프리미엄 진열장'],['매대','진열장']];
+  const tx=x=>typeof x==='string'?RP.reduce((a,r)=>a.split(r[0]).join(r[1]),x):Array.isArray(x)?x.map(tx):(x&&typeof x==='object')?Object.keys(x).reduce((o,k)=>(o[k]=tx(x[k]),o),{}):x;
+  const sv=v=>Object.assign({},v,{size:'\u0001',place:v.place?'\u0002':''}),back=(x,v)=>typeof x==='string'?x.split('\u0001').join(esc(v.size||'')).split('\u0002').join(esc(v.place||'')):Array.isArray(x)?x.map(y=>back(y,v)):(x&&typeof x==='object')?Object.keys(x).reduce((o,k)=>(o[k]=back(x[k],v),o),{}):x;
+  TPL.solo={name:'프리미엄 진열장 (4주 150만 원)',tag:'프리미엄 진열장',title:n=>n+' 프리미엄 진열장 계약서',sub:'브랜드 전용 진열장 1대 이용 · 위탁판매',eyebrow:'PREMIUM DISPLAY AGREEMENT',
+   defaults:Object.assign({},d.defaults,{rate:60,size:'1,200 × 400 × 1,800mm 진열장 1대',initQty:'진열장 1대에 맞춰 협의',fee:1500000}),
+   intro:tx(d.intro),summary:v=>back(tx(d.summary(sv(v))),v),articles:(v,o)=>back(tx(d.articles(sv(v),o)),v)};
+  const r=TPL.rental;delete TPL.rental;TPL.rental=r;})();
+const tplOf=c=>TPL[c.templateId]||TPL.free;
+function newContract(tid,vendorId){const t=TPL[tid];const vars=JSON.parse(JSON.stringify(t.defaults));if(vars.consultAccount!==undefined&&D.settings&&D.settings.consultAccount)vars.consultAccount=D.settings.consultAccount;
+  return {id:uid(),templateId:tid,vendorId:vendorId||'',partyId:(t.partyDefault&&D.parties.some(p=>p.id===t.partyDefault))?t.partyDefault:D.parties[0].id,status:'초안',contractDate:'',startDate:'',
+  vars:vars,skus:[],special:'',memo:'',createdAt:new Date().toISOString()}}
+
+/* ================= 계약서 문서 만들기 ================= */
+function fillVars(c){const d=tplOf(c).defaults;Object.keys(d).forEach(k=>{if(c.vars[k]===undefined)c.vars[k]=JSON.parse(JSON.stringify(d[k]))})}
+function docHTML(c,opt){opt=opt||{};fillVars(c);const blank=!!opt.blank,t=tplOf(c),v=c.vars;
+  const P=D.parties.find(p=>p.id===c.partyId)||D.parties[0];const V=blank?{}:(D.vendors.find(x=>x.id===c.vendorId)||{});
+  const ourGap=t.ourSide==='갑',R=t.roles||{},ourRole=R.our||P.role||'약국',venRole=R.vendor||'입점 업체',T3=t.third;
+  const o={period:period(c,blank),c:c,P:P,V:V,blank:blank};
+  const cell=x=>x?esc(x):BL;
+  const prow=(k,a)=>'<div class="pr"><span class="pk">'+k+'</span><span class="pv2">'+cell(a)+'</span></div>';
+  const vcontact=[V.manager,V.phone].filter(Boolean).join(' · ');
+  const venRows=prow('상호',V.name)+prow('대표자',V.ceo)+prow('사업자등록번호',V.bizno)+prow('주소',V.addr)+prow('담당자 · 연락처',vcontact);
+  const ourRows=prow('상호',P.name)+prow('대표자',P.ceo)+prow('사업자등록번호',P.bizno)+prow('주소',P.addr)+prow('담당자 · 연락처',P.contact);
+  const pbox=(tag,role,rows)=>'<div class="party"><div class="ptag"><b>'+tag+'</b><span>'+esc(role)+'</span></div>'+rows+'</div>';
+  const parties='<div class="parties">'+(ourGap?pbox('갑',ourRole,ourRows)+pbox('을',venRole,venRows):pbox('갑',venRole,venRows)+pbox('을',ourRole,ourRows))+'</div>'+
+    (T3?'<div class="parties"><div class="party"><div class="ptag"><b class="w">컨설팅사</b><span>'+esc(T3.role)+'</span></div><div class="g2">'+prow('대표자',T3.ceo)+prow('사업자등록번호',T3.bizno)+'</div>'+prow('주소',T3.addr)+'</div></div>':'');
+  const sum=t.summary(v,o).map(r=>'<div class="sm"><span class="sk">'+r[0]+'</span><span class="sv">'+r[1]+'</span></div>').join('');
+  let arts=t.articles(v,o);
+  const sp=(t.specials?t.specials(v):[]).concat((!blank&&c.special&&c.special.trim())?c.special.split('\n').map(x=>esc(x.trim())).filter(Boolean):[]);
+  if(sp.length)arts=arts.concat([['특약 사항',sp]]);
+  const ol=a=>'<ol class="cl">'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol>';
+  const ah=arts.map((a,i)=>'<section class="art"><div class="ah"><span class="an">제'+(i+1)+'조</span><span class="at">'+a[0]+'</span></div>'+
+    (Array.isArray(a[1])?ol(a[1]):(a[1]&&a[1].lead?'<p class="lead">'+a[1].lead+'</p>'+ol(a[1].items):'<p class="para">'+a[1]+'</p>'))+'</section>').join('');
+  const cd=(!blank&&c.contractDate)?c.contractDate.split('-').map(Number):null;
+  const date=cd?cd[0]+'년 '+cd[1]+'월 '+cd[2]+'일':BL+'년 '+BL+'월 '+BL+'일';
+  const srow=(k,a,seal)=>'<div class="pr"><span class="pk">'+k+'</span><span class="pv2">'+cell(a)+'</span>'+(seal?'<span class="seal">인</span>':'')+'</div>';
+  const sealImg=(opt.seal&&P.seal)?'<img class="sealimg2" src="'+P.seal+'" alt="">':'';
+  const sOur=tag=>'<div class="sbox"><div class="ptag"><b>'+tag+'</b><span>'+esc(ourRole)+'</span></div>'+srow('상호',P.name)+srow('주소',P.addr)+srow('대표자',P.ceo,!sealImg)+sealImg+'</div>';
+  const sVen=tag=>'<div class="sbox"><div class="ptag"><b>'+tag+'</b><span>'+esc(venRole)+'</span></div>'+srow('상호',V.name)+srow('주소',V.addr)+srow('대표자',V.ceo,true)+'</div>';
+  const sign='<div class="signs">'+(ourGap?sOur('갑')+sVen('을'):sVen('갑')+sOur('을'))+'</div>'+
+    (T3?'<div class="signs" style="margin-top:-12pt"><div class="sbox"><div class="ptag"><b class="w">컨설팅사</b><span>'+esc(T3.role)+'</span></div>'+srow('주소',T3.addr)+srow('사업자등록번호',T3.bizno)+srow('대표자',T3.ceo,true)+'</div></div>':'');
+  let ap='';
+  if(!t.noSku){const skus=blank?[]:c.skus;const rows=[];const n=Math.max(skus.length,blank?10:Math.max(skus.length,5));
+    for(let i=0;i<n;i++){const s=skus[i]||{};const r=(s.price&&s.supply)?(Math.round(s.supply/s.price*1000)/10)+'%':'';
+      rows.push('<tr><td>'+(i+1)+'</td><td class="l">'+esc(s.name||'')+'</td><td>'+esc(s.barcode||'')+'</td><td>'+esc(s.spec||'')+'</td><td>'+won(s.price)+'</td><td>'+won(s.supply)+'</td><td>'+r+'</td><td>'+esc(s.qty==null?'':s.qty)+'</td><td>'+esc(s.expiry||'')+'</td></tr>')}
+    ap='<p class="lab">APPENDIX · 별첨 1</p><h2 class="ap">입점 품목표</h2><p class="apnote">판매가와 공급가는 부가가치세 포함 금액이며, 갑과 을이 협의한 대로 적는다.</p>'+
+     '<table class="ap"><tr><th>번호</th><th style="width:22%">제품명 (SKU)</th><th style="width:15%">바코드</th><th>규격·용량</th><th>판매가 (원)</th><th>공급가 (원)</th><th>공급률</th><th>초도 수량</th><th>유통기한</th></tr>'+rows.join('')+'</table>'+
+     ((c.templateId==='display'||c.templateId==='solo')?'<p class="lab" style="margin-top:18pt">APPENDIX · 별첨 2</p><h2 class="ap">'+t.tag+' 위치</h2><p class="apnote">규격: '+esc(v.size||'')+' &nbsp;·&nbsp; 위치: '+(v.place?esc(v.place):BL)+' &nbsp;·&nbsp; 도면이나 사진을 붙인다.</p>':'')}
+  const who=T3?'갑, 을, 컨설팅사가':'갑과 을이';
+  return '<div class="doc"><div class="brand"><b>EIGHT</b><span>'+t.eyebrow+'</span></div>'+
+   '<h1>'+esc(t.title(P.name))+'</h1><div class="bar"></div><p class="sub">'+t.sub+(t.noUnit?'':' · '+esc(unitOf(v)[0])+unitOf(v)[1]+' 단위 계약')+'</p>'+
+   '<p class="lab">PARTIES · 계약 당사자</p>'+parties+
+   '<p class="intro">'+(typeof t.intro==='function'?t.intro(o):t.intro)+'</p>'+
+   '<div class="summary"><p class="lab">SUMMARY · 계약 요약</p><div class="smg">'+sum+'</div></div><p class="note">※ 요약은 이해를 돕기 위한 것이며, 조문과 다를 때에는 조문이 우선한다.</p>'+ah+
+   '<div class="signpage"><p class="lab">SIGNATURE · 서명</p><p class="signintro">이 계약의 성립을 증명하기 위하여 계약서 '+(t.copies||2)+'통을 작성하고, '+who+' 서명 또는 기명날인한 뒤 각자 1통씩 보관한다.</p>'+
+   '<p class="date">'+date+'</p>'+sign+ap+'</div></div>'}
+function printDoc(c,opt){document.getElementById('print-root').innerHTML=docHTML(c,opt);
+  const old=document.title;const V=D.vendors.find(x=>x.id===c.vendorId);
+  document.title=tplOf(c).name.replace(/\s*\(.*\)/,'')+' 계약서'+(opt.blank?' (초안)':(V?' - '+V.name:''));
+  setTimeout(()=>{window.print();document.title=old},60)}
+
+/* ================= 화면 ================= */
+const app=document.getElementById('app');
+function syncUI(){const el=document.getElementById('sync');if(el)el.outerHTML=syncHTML()}
+function syncHTML(){const who=user?'<br>'+esc(user.email)+(isOwner()?' · 관리자':''):'';const out='<br><button class="btn sm" data-a="logout" style="margin-top:8px">로그아웃</button>';
+  if(cloudState==='err')return '<div class="sync warn" id="sync"><b>저장하지 못했습니다</b>인터넷 연결을 확인해 주세요.'+who+out+'</div>';
+  return '<div class="sync" id="sync"><b>'+(cloudState==='saving'?'저장 중…':'자동 저장됨')+'</b>함께 쓰는 사람과 같은 내용을 봅니다.'+who+out+'</div>'}
+function authCard(inner){return '<div class="authwrap"><div class="card authc"><div class="logo2">EIGHT<small>CONTRACTS</small></div>'+inner+'</div></div>'}
+function renderAuth(){const M={in:['로그인','로그인'],up:['계정 만들기','계정 만들기'],re:['비밀번호 재설정','재설정 메일 보내기']}[authMode];
+  app.innerHTML=authCard('<h2>'+M[0]+'</h2><p class="hint">관리자가 등록한 이메일만 계약서를 볼 수 있습니다.</p>'+
+    fld('이메일','<input id="aE" type="email" autocomplete="email">')+(authMode!=='re'?fld('비밀번호'+(authMode==='up'?' (6자 이상)':''),'<input id="aP" type="password" autocomplete="'+(authMode==='up'?'new-password':'current-password')+'">'):'')+
+    '<button class="btn pri" id="aGo" style="width:100%;margin-top:14px">'+M[1]+'</button><div class="alinks">'+(authMode!=='in'?'<a href="#" data-am="in">로그인으로</a>':'<a href="#" data-am="up">처음이면 계정 만들기</a>')+(authMode!=='re'?'<a href="#" data-am="re">비밀번호를 잊었어요</a>':'')+'</div>');
+  app.querySelectorAll('[data-am]').forEach(a=>a.onclick=e=>{e.preventDefault();authMode=a.dataset.am;render()});
+  const go=async()=>{const e=document.getElementById('aE').value.trim(),pe=document.getElementById('aP'),p=pe?pe.value:'';if(!e){toast('이메일을 적어 주세요.');return}
+    try{if(authMode==='in')await FB.au.signInWithEmailAndPassword(FB.auth,e,p);
+      else if(authMode==='up'){const c=await FB.au.createUserWithEmailAndPassword(FB.auth,e,p);await FB.au.sendEmailVerification(c.user);toast('인증 메일을 보냈습니다.')}
+      else{await FB.au.sendPasswordResetEmail(FB.auth,e);toast('재설정 메일을 보냈습니다.');authMode='in';render()}}
+    catch(err){const c=err.code||'';toast(c.includes('email-already')?'이미 가입된 이메일입니다. 로그인해 주세요.':c.includes('weak-password')?'비밀번호를 6자 이상으로 해 주세요.':c.includes('invalid')||c.includes('wrong')||c.includes('not-found')?'이메일 또는 비밀번호를 확인해 주세요.':'처리하지 못했습니다.')}};
+  document.getElementById('aGo').onclick=go;app.querySelectorAll('.authc input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go()})}
+function renderNoAccess(){const v=user.emailVerified;
+  app.innerHTML=authCard('<h2>볼 수 있는 권한이 없습니다</h2><p style="margin:10px 0">'+(v?'<b>'+esc(user.email)+'</b> 이메일이 아직 등록되지 않았습니다. 관리자에게 이 이메일을 알려 주세요.':'먼저 <b>'+esc(user.email)+'</b>로 보낸 인증 메일의 링크를 눌러 주세요. 인증한 뒤 아래 버튼을 누르면 됩니다.')+'</p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+(v?'':'<button class="btn" id="rs">인증 메일 다시 보내기</button>')+'<button class="btn pri" id="rc">다시 확인</button><button class="btn ghost" id="lo2">로그아웃</button></div>');
+  const rs=document.getElementById('rs');if(rs)rs.onclick=()=>FB.au.sendEmailVerification(user).then(()=>toast('다시 보냈습니다.'),()=>toast('잠시 후 다시 해 주세요.'));
+  document.getElementById('rc').onclick=async()=>{await user.reload();await user.getIdToken(true);user=FB.auth.currentUser;await decideRole()};
+  document.getElementById('lo2').onclick=()=>{authMode='in';FB.au.signOut(FB.auth)}}
+function render(){
+  if(!FB){app.innerHTML=authCard('<p class="hint" style="margin:0">'+(cloudState==='err'?'연결하지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.':'연결하는 중…')+'</p>');return}
+  if(!user){renderAuth();return}
+  if(!role){renderNoAccess();return}
+  if(!allLoaded()){app.innerHTML=authCard('<p class="hint" style="margin:0">불러오는 중…</p>');return}
+  if(!D.parties.length&&S.view!=='data')S.view='data';
+  const nav=[['contracts','계약서'],['vendors','업체'],['party','우리 정보 · 도장'],['data','데이터 · 사람']];
+  app.innerHTML='<aside class="side"><div class="logo">EIGHT<small>CONTRACTS</small></div><div class="nav">'+
+    nav.map(n=>'<button data-a="nav" data-v="'+n[0]+'" class="'+(S.view===n[0]||(S.view==='edit'&&n[0]==='contracts')?'on':'')+'">'+n[1]+'</button>').join('')+'</div>'+syncHTML()+'</aside><main class="main">'+
+    ({contracts:vContracts,edit:vEdit,vendors:vVendors,party:vParty,data:vData}[S.view])()+'</main>';
+  if(S.view==='edit')fitPreview()}
+function vContracts(){const rows=D.contracts.slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).map(c=>{const V=D.vendors.find(x=>x.id===c.vendorId);const e=endOf(c);
+    return '<tr class="row" data-a="open" data-id="'+c.id+'"><td><b>'+esc(V?V.name:'(업체 미지정)')+'</b></td><td><span class="tag t-'+c.templateId+'">'+tplOf(c).tag+'</span></td><td>'+(c.contractDate||'-')+'</td><td>'+(c.startDate?c.startDate+' ~ '+e:'-')+'</td><td>'+c.skus.length+'</td><td><span class="tag s-'+c.status+'">'+c.status+'</span></td></tr>'}).join('');
+  const tp=Object.keys(TPL).map(k=>'<div class="tplc"><h3>'+TPL[k].name+'</h3><p>'+TPL[k].sub+'</p><div class="r"><button class="btn pri sm" data-a="new" data-t="'+k+'">이 양식으로 계약서 작성</button><button class="btn sm" data-a="blank" data-t="'+k+'">빈 초안 출력</button></div></div>').join('');
+  return '<div class="top"><h1>계약서</h1></div><div class="card"><h2><span class="dot"></span>계약서 양식</h2><p class="hint">빈 초안은 업체 정보와 날짜 없이 인쇄됩니다. 인쇄 창에서 "PDF로 저장"을 고르면 파일로 남길 수 있습니다.</p><div class="tpl">'+tp+'</div></div>'+
+   '<div class="card"><h2><span class="dot"></span>작성한 계약서 '+D.contracts.length+'건</h2><table class="list"><tr><th>업체</th><th>종류</th><th>계약일</th><th>계약 기간</th><th>SKU</th><th>상태</th></tr>'+
+   (rows||'<tr><td colspan="6" class="empty">아직 작성한 계약서가 없습니다. 위에서 양식을 골라 시작하세요.</td></tr>')+'</table></div>'}
+function fld(label,html,cls){return '<div class="fld '+(cls||'')+'"><label>'+label+'</label>'+html+'</div>'}
+function inp(path,val,type,extra){return '<input data-f="'+path+'" type="'+(type||'text')+'" value="'+esc(val==null?'':val)+'" '+(extra||'')+'>'}
+function vEdit(){const c=D.contracts.find(x=>x.id===S.cid);if(!c){S.view='contracts';return vContracts()}fillVars(c);const t=tplOf(c);
+  const vopt='<option value="">업체 선택</option>'+D.vendors.map(v=>'<option value="'+v.id+'"'+(v.id===c.vendorId?' selected':'')+'>'+esc(v.name)+'</option>').join('');
+  const popt=D.parties.map(p=>'<option value="'+p.id+'"'+(p.id===c.partyId?' selected':'')+'>'+esc(p.name)+'</option>').join('');
+  const sopt=['초안','발송','체결','종료'].map(s=>'<option'+(s===c.status?' selected':'')+'>'+s+'</option>').join('');
+  const vf=Object.keys(t.defaults).filter(k=>k!=='rentEnd').map(k=>k==='opDow'?fld('영업 요일 (눌러서 선택, 고르지 않으면 빈칸으로 인쇄)','<div class="dow">'+['월','화','수','목','금','토','일'].map(d=>'<label><input type="checkbox" data-dow="'+d+'"'+((c.vars.opDow||[]).includes(d)?' checked':'')+'><span>'+d+'</span></label>').join('')+'</div>','full'):fld((t.noSku&&k==='fee')?VLAB.rentFee:(VLAB[k]||k),inp('vars.'+k,MONEY.includes(k)?won(c.vars[k]):c.vars[k],DATEV.includes(k)?'date':'text',NUMV.includes(k)?'inputmode="numeric"':''),['place','initQty','size','bank','consultAccount','spot','eventName','menu'].includes(k)?'full':'')).join('');
+  return '<div class="top"><button class="btn ghost" data-a="nav" data-v="contracts">← 목록</button><h1>'+t.name+'</h1><span class="sp"></span><button class="btn del" data-a="delC">이 계약서 삭제</button></div>'+
+  '<div class="edit"><div>'+
+   '<div class="card"><h2><span class="dot"></span>기본 정보</h2><div class="grid">'+
+     (t.ourSide==='갑'?fld('갑 (우리 측)','<select data-f="partyId">'+popt+'</select>')+fld('을 ('+(t.roles&&t.roles.vendor||'상대방')+')','<select data-f="vendorId">'+vopt+'</select>'):fld('갑 (입점 업체)','<select data-f="vendorId">'+vopt+'</select>')+fld('을 (우리 측)','<select data-f="partyId">'+popt+'</select>'))+
+     fld('계약 체결일',inp('contractDate',c.contractDate,'date'))+fld(t.noSku?'대관 시작일':'계약 시작일',inp('startDate',c.startDate,'date'))+
+     fld('상태','<select data-f="status">'+sopt+'</select>')+(c.vars.rentEnd!==undefined?fld('대관 종료일',inp('vars.rentEnd',c.vars.rentEnd,'date')):fld('종료일 (자동 계산)','<input id="endv" value="'+endOf(c)+'" disabled>'))+
+   '</div><p class="hint" style="margin:12px 0 0">업체가 목록에 없으면 <a href="#" data-a="nav" data-v="vendors">업체 메뉴</a>에서 먼저 등록하세요.</p></div>'+
+   (t.noSku?'':'<div class="card"><h2><span class="dot"></span>SKU 관리</h2><p class="hint">판매가와 공급가는 VAT 포함 금액입니다. 공급률이 상한('+esc(c.vars.rate)+'%)을 넘으면 빨갛게 표시됩니다.</p><div id="skuwrap">'+skuTable(c)+'</div><button class="btn sm" data-a="addSku" style="margin-top:10px">+ SKU 추가</button></div>')+
+   '<div class="card"><h2><span class="dot"></span>계약 조건</h2><p class="hint">비워 두면 계약서에 빈칸(밑줄)으로 인쇄됩니다.</p><div class="grid g3">'+vf+'</div></div>'+
+   '<div class="card"><h2><span class="dot"></span>특약 · 메모</h2><div class="grid">'+fld('특약 사항 (한 줄에 한 항, 계약서 마지막 조항으로 인쇄)','<textarea data-f="special">'+esc(c.special)+'</textarea>','full')+fld('내부 메모 (인쇄되지 않음)','<textarea data-f="memo">'+esc(c.memo)+'</textarea>','full')+'</div></div>'+
+  '</div><div class="pvwrap"><div class="pvbar"><button class="btn acc" data-a="printFilled">업체 정보 포함 출력</button><button class="btn" data-a="printBlank">초안 출력 (업체 정보 없이)</button><label><input type="checkbox" id="sealck" '+(S.seal?'checked':'')+'> 우리 도장 찍기</label></div>'+
+   '<div class="pv" id="pv"><div class="paper" id="paper">'+docHTML(c,{seal:S.seal})+'</div></div></div></div>'}
+function skuTable(c){const cap=Number(c.vars.rate)||0;
+  const rows=c.skus.map((s,i)=>{const r=(s.price&&s.supply)?Math.round(s.supply/s.price*1000)/10:null;
+    return '<tr><td style="width:24%"><input data-s="'+i+'" data-k="name" value="'+esc(s.name||'')+'" placeholder="제품명"></td><td style="width:17%"><input data-s="'+i+'" data-k="barcode" value="'+esc(s.barcode||'')+'" placeholder="880…" inputmode="numeric"></td>'+
+     '<td><input data-s="'+i+'" data-k="spec" value="'+esc(s.spec||'')+'" placeholder="50ml"></td><td><input class="num" data-s="'+i+'" data-k="price" value="'+won(s.price)+'" inputmode="numeric"></td><td><input class="num" data-s="'+i+'" data-k="supply" value="'+won(s.supply)+'" inputmode="numeric"></td>'+
+     '<td class="rate'+(r!=null&&cap&&r>cap?' over':'')+'" id="rate'+i+'">'+(r==null?'-':r+'%')+'</td><td style="width:8%"><input class="num" data-s="'+i+'" data-k="qty" value="'+esc(s.qty==null?'':s.qty)+'" inputmode="numeric"></td>'+
+     '<td style="width:13%"><input data-s="'+i+'" data-k="expiry" value="'+esc(s.expiry||'')+'" placeholder="2028-06"></td><td><button class="x" data-a="delSku" data-i="'+i+'" title="삭제">×</button></td></tr>'}).join('');
+  return '<table class="sku"><tr><th>제품명</th><th>바코드</th><th>규격</th><th>판매가</th><th>공급가</th><th>공급률</th><th>초도</th><th>유통기한</th><th></th></tr>'+(rows||'<tr><td colspan="9" class="empty" style="padding:16px">SKU가 없습니다. 아래 버튼으로 추가하세요.</td></tr>')+'</table>'}
+function refreshPreview(){const c=D.contracts.find(x=>x.id===S.cid);const p=document.getElementById('paper');if(c&&p){p.innerHTML=docHTML(c,{seal:S.seal})}}
+function fitPreview(){const pv=document.getElementById('pv'),p=document.getElementById('paper');if(!pv||!p)return;p.style.zoom=1;const z=Math.min(1,(pv.clientWidth-32)/p.offsetWidth);p.style.zoom=z}
+window.addEventListener('resize',fitPreview);
+function vVendors(){const v=D.vendors.find(x=>x.id===S.vid);
+  const rows=D.vendors.map(x=>'<tr class="row" data-a="pickV" data-id="'+x.id+'"><td><b>'+esc(x.name||'(이름 없음)')+'</b></td><td>'+esc(x.ceo||'')+'</td><td>'+esc(x.bizno||'')+'</td><td>'+esc([x.manager,x.phone].filter(Boolean).join(' · '))+'</td><td>'+D.contracts.filter(c=>c.vendorId===x.id).length+'</td></tr>').join('');
+  const form=v?'<div class="card"><h2><span class="dot"></span>업체 정보</h2><div class="grid">'+fld('상호',inp('v.name',v.name))+fld('대표자',inp('v.ceo',v.ceo))+fld('사업자등록번호',inp('v.bizno',v.bizno))+fld('주소',inp('v.addr',v.addr))+
+    fld('담당자',inp('v.manager',v.manager))+fld('연락처',inp('v.phone',v.phone))+fld('이메일',inp('v.email',v.email))+fld('정산 계좌',inp('v.account',v.account))+fld('메모','<textarea data-f="v.memo">'+esc(v.memo||'')+'</textarea>','full')+
+    '</div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">'+Object.keys(TPL).map(k=>'<button class="btn pri sm" data-a="new" data-t="'+k+'" data-vid="'+v.id+'">'+TPL[k].tag+' 계약서 작성</button>').join('')+'<span style="flex:1"></span><button class="btn del sm" data-a="delV">업체 삭제</button></div></div>':'';
+  return '<div class="top"><h1>업체</h1><span class="sp"></span><button class="btn pri" data-a="addV">+ 업체 등록</button></div>'+form+
+   '<div class="card"><h2><span class="dot"></span>등록한 업체 '+D.vendors.length+'곳</h2><table class="list"><tr><th>상호</th><th>대표자</th><th>사업자등록번호</th><th>담당자 · 연락처</th><th>계약서</th></tr>'+(rows||'<tr><td colspan="5" class="empty">등록한 업체가 없습니다.</td></tr>')+'</table></div>'}
+function vParty(){return '<div class="top"><h1>우리 정보 · 도장</h1><span class="sp"></span><button class="btn" data-a="addP">+ 계약 당사자 추가</button></div><p class="hint">계약서의 "을"로 들어가는 우리 측 정보입니다. 다른 사업자로 계약할 때는 당사자를 추가하고, 계약서에서 고르세요.</p>'+
+  D.parties.map((p,i)=>'<div class="card"><h2><span class="dot"></span>'+esc(p.name||'새 당사자')+'</h2><div class="grid">'+fld('상호',inp('p.'+i+'.name',p.name))+fld('구분 (예: 약국, 운영사)',inp('p.'+i+'.role',p.role))+fld('대표자',inp('p.'+i+'.ceo',p.ceo))+fld('사업자등록번호',inp('p.'+i+'.bizno',p.bizno))+
+    fld('주소',inp('p.'+i+'.addr',p.addr),'full')+fld('담당자 · 연락처',inp('p.'+i+'.contact',p.contact))+fld('입금 계좌',inp('p.'+i+'.account',p.account))+'</div>'+
+    '<div class="sealbox" style="margin-top:16px"><div class="sealimg">'+(p.seal?'<img src="'+p.seal+'" alt="도장">':'도장 없음')+'</div><div><label class="btn sm" style="display:inline-block">도장 이미지 올리기<input type="file" accept="image/*" data-seal="'+i+'" hidden></label> '+
+    (p.seal?'<button class="btn sm del" data-a="rmSeal" data-i="'+i+'">도장 지우기</button>':'')+'<p class="hint" style="margin:8px 0 0">배경이 투명한 PNG가 가장 깔끔합니다. 흰 배경 이미지도 종이 위에서는 자연스럽게 겹쳐 보입니다.</p></div>'+
+    (D.parties.length>1?'<span style="flex:1"></span><button class="btn sm del" data-a="delP" data-i="'+i+'">당사자 삭제</button>':'')+'</div></div>').join('')+
+  (()=>{const t=(D.settings||{}).third||{};return '<div class="card"><h2><span class="dot"></span>푸드트럭 대관 · 컨설팅사 정보</h2><p class="hint">푸드트럭 대관 계약서의 컨설팅사 칸과 수수료 입금 계좌에 들어갑니다.</p><div class="grid">'+fld('상호',inp('s.third.name',t.name))+fld('대표자',inp('s.third.ceo',t.ceo))+fld('사업자등록번호',inp('s.third.bizno',t.bizno))+fld('주소',inp('s.third.addr',t.addr))+fld('컨설팅 수수료 입금 계좌 (새 계약서의 기본값)',inp('s.consultAccount',(D.settings||{}).consultAccount),'full')+'</div></div>'})()}
+function vData(){const first=!D.parties.length;
+  const users=isOwner()?'<div class="card"><h2><span class="dot"></span>사람 관리</h2><p class="hint">여기 등록한 이메일로 계정을 만들고 이메일 인증을 마친 사람만 들어올 수 있습니다. 들어온 사람은 계약서를 보고 고칠 수 있습니다. 사람 추가와 삭제는 관리자 계정만 할 수 있습니다.</p>'+
+    '<div class="grid g3">'+fld('이메일','<input id="uE" type="email" placeholder="예: name@naver.com">')+fld('메모','<input id="uM" maxlength="60" placeholder="예: 함께 쓰는 사람">')+fld('&nbsp;','<button class="btn pri" data-a="addUser">추가</button>')+'</div>'+
+    '<table class="list" style="margin-top:12px"><tr><th>이메일</th><th>메모</th><th></th></tr><tr><td><b>'+esc(OWNER)+'</b></td><td>관리자</td><td></td></tr>'+USERLIST.map(u=>'<tr><td><b>'+esc(u.id)+'</b></td><td>'+esc(u.memo||'')+'</td><td style="text-align:right"><button class="btn sm del" data-a="delUser" data-e="'+esc(u.id)+'">삭제</button></td></tr>').join('')+'</table>'+
+    '<p class="hint" style="margin:12px 0 0">보내 줄 주소: <b>'+esc(location.href.split('#')[0].split('?')[0])+'</b> → "처음이면 계정 만들기"로 가입 → 인증 메일 확인</p></div>':'';
+  return '<div class="top"><h1>데이터 · 사람</h1></div>'+
+   (first?'<div class="card"><h2><span class="dot"></span>처음 설정</h2><p class="hint">아직 저장된 내용이 없습니다. PC에서 쓰던 <b>계약서-data.json</b>(또는 초기 데이터 파일)을 가져오면 업체, 계약서, 우리 정보, 도장이 한 번에 들어옵니다.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn pri" style="display:inline-block">JSON 파일 가져오기<input type="file" accept=".json,application/json" data-imp="1" hidden></label><button class="btn" data-a="startBlank">빈 상태로 시작</button></div></div>':
+   '<div class="card"><h2><span class="dot"></span>저장</h2><p class="hint">모든 내용은 로그인한 사람만 볼 수 있는 저장소에 자동 저장되고, 함께 쓰는 사람에게 바로 반영됩니다.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="export">백업 파일 내려받기</button><label class="btn ghost" style="display:inline-block">JSON 파일 가져오기<input type="file" accept=".json,application/json" data-imp="1" hidden></label></div>'+
+   '<p class="hint" style="margin:14px 0 0">가져오기는 같은 항목은 파일 내용으로 바꾸고, 없는 항목은 추가합니다. 지우지는 않습니다.</p></div>'+
+   '<div class="card"><h2><span class="dot"></span>현재 데이터</h2><p class="hint" style="margin:0">업체 '+D.vendors.length+'곳 · 계약서 '+D.contracts.length+'건 · 우리 측 당사자 '+D.parties.length+'곳</p></div>')+users}
+
+/* ================= 이벤트 ================= */
+app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;const c=D.contracts.find(x=>x.id===S.cid);
+  if(el.tagName==='A')e.preventDefault();
+  if(a==='nav'){S.view=el.dataset.v;S.cid=null;render()}
+  else if(a==='logout'){authMode='in';FB.au.signOut(FB.auth)}
+  else if(a==='addUser'){addUser()}
+  else if(a==='delUser'){delUser(el.dataset.e)}
+  else if(a==='startBlank'){D.parties.push({id:uid(),name:'',role:'',ceo:'',bizno:'',addr:'',contact:'',account:'',seal:''});save();S.view='party';render()}
+  else if(a==='new'){const n=newContract(el.dataset.t,el.dataset.vid);D.contracts.push(n);save();S.cid=n.id;S.view='edit';render();window.scrollTo(0,0)}
+  else if(a==='blank'){printDoc(newContract(el.dataset.t),{blank:true})}
+  else if(a==='open'){S.cid=el.dataset.id;S.view='edit';render();window.scrollTo(0,0)}
+  else if(a==='delC'){if(confirm('이 계약서를 삭제할까요? 되돌릴 수 없습니다.')){D.contracts=D.contracts.filter(x=>x.id!==S.cid);save();S.view='contracts';S.cid=null;render()}}
+  else if(a==='addSku'){c.skus.push({id:uid(),name:'',barcode:'',spec:'',price:'',supply:'',qty:'',expiry:''});save();document.getElementById('skuwrap').innerHTML=skuTable(c);refreshPreview();
+    const ins=document.querySelectorAll('#skuwrap input[data-k=name]');ins[ins.length-1].focus()}
+  else if(a==='delSku'){c.skus.splice(Number(el.dataset.i),1);save();document.getElementById('skuwrap').innerHTML=skuTable(c);refreshPreview()}
+  else if(a==='printFilled'){if(!c.vendorId&&!confirm('업체를 고르지 않았습니다. 업체 칸이 빈 채로 출력할까요?'))return;printDoc(c,{seal:S.seal})}
+  else if(a==='printBlank'){printDoc(c,{blank:true})}
+  else if(a==='addV'){const v={id:uid(),name:'',ceo:'',bizno:'',addr:'',manager:'',phone:'',email:'',account:'',memo:''};D.vendors.push(v);S.vid=v.id;save();render();document.querySelector('[data-f="v.name"]').focus()}
+  else if(a==='pickV'){S.vid=el.dataset.id;render();window.scrollTo(0,0)}
+  else if(a==='delV'){const n=D.contracts.filter(x=>x.vendorId===S.vid).length;if(confirm(n?'이 업체로 작성한 계약서가 '+n+'건 있습니다. 업체만 삭제하고 계약서는 남길까요?':'이 업체를 삭제할까요?')){D.vendors=D.vendors.filter(x=>x.id!==S.vid);S.vid=null;save();render()}}
+  else if(a==='addP'){D.parties.push({id:uid(),name:'',role:'',ceo:'',bizno:'',addr:'',contact:'',account:'',seal:''});save();render()}
+  else if(a==='delP'){const p=D.parties[Number(el.dataset.i)];if(D.contracts.some(x=>x.partyId===p.id)){toast('이 당사자로 작성한 계약서가 있어 삭제할 수 없습니다.');return}
+    if(confirm('이 당사자를 삭제할까요?')){D.parties.splice(Number(el.dataset.i),1);save();render()}}
+  else if(a==='rmSeal'){D.parties[Number(el.dataset.i)].seal='';save();render()}
+  else if(a==='export')exportJSON();
+});
+app.addEventListener('input',e=>{const el=e.target;const c=D.contracts.find(x=>x.id===S.cid);
+  if(el.dataset.s!=null&&c){const s=c.skus[Number(el.dataset.s)],k=el.dataset.k;
+    if(k==='price'||k==='supply'){s[k]=num(el.value);const r=(s.price&&s.supply)?Math.round(s.supply/s.price*1000)/10:null;const rc=document.getElementById('rate'+el.dataset.s);const cap=Number(c.vars.rate)||0;
+      rc.textContent=r==null?'-':r+'%';rc.className='rate'+(r!=null&&cap&&r>cap?' over':'')}
+    else if(k==='qty')s[k]=num(el.value);else s[k]=el.value;
+    save();refreshPreview();return}
+  const f=el.dataset.f;if(!f)return;
+  if(f.startsWith('v.')){const v=D.vendors.find(x=>x.id===S.vid);if(v){v[f.slice(2)]=el.value;save()}return}
+  if(f.startsWith('p.')){const [,i,k]=f.split('.');D.parties[Number(i)][k]=el.value;save();return}
+  if(f.startsWith('s.')){D.settings=D.settings||{};const k=f.slice(2);if(k.startsWith('third.')){D.settings.third=D.settings.third||{};D.settings.third[k.slice(6)]=el.value}else D.settings[k]=el.value;save();return}
+  if(!c)return;
+  if(f.startsWith('vars.')){const k=f.slice(5);c.vars[k]=NUMV.includes(k)?num(el.value):el.value;
+    if(k==='months'||k==='weeks'){const ev=document.getElementById('endv');if(ev)ev.value=endOf(c)}}
+  else{c[f]=el.value;if(f==='startDate'){const ev=document.getElementById('endv');if(ev)ev.value=endOf(c)}}
+  save();refreshPreview()});
+app.addEventListener('change',e=>{const el=e.target;const c=D.contracts.find(x=>x.id===S.cid);
+  if(el.id==='sealck'){S.seal=el.checked;refreshPreview();return}
+  if(el.dataset.imp){const f=el.files[0];if(f)importJSON(f);return}
+  if(el.dataset.dow&&c){const set=new Set(c.vars.opDow||[]);if(el.checked)set.add(el.dataset.dow);else set.delete(el.dataset.dow);c.vars.opDow=['월','화','수','목','금','토','일'].filter(d=>set.has(d));save();refreshPreview();return}
+  if(el.dataset.seal!=null){const file=el.files[0];if(!file)return;const i=Number(el.dataset.seal);const rd=new FileReader();
+    rd.onload=()=>{const im=new Image();im.onload=()=>{const m=420,sc=Math.min(1,m/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);
+      cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);D.parties[i].seal=cv.toDataURL('image/png');save();render();toast('도장을 등록했습니다.')};im.src=rd.result};rd.readAsDataURL(file);return}
+  if(c&&el.dataset.s!=null&&(el.dataset.k==='price'||el.dataset.k==='supply')){el.value=won(c.skus[Number(el.dataset.s)][el.dataset.k])}
+  if(c&&el.dataset.f&&el.dataset.f.startsWith('vars.')&&MONEY.includes(el.dataset.f.slice(5))){el.value=won(c.vars[el.dataset.f.slice(5)])}
+  if(c&&el.dataset.f==='vars.rate'&&document.getElementById('skuwrap')){document.getElementById('skuwrap').innerHTML=skuTable(c)}
+});
+
+/* ================= 시작 ================= */
+render();
+Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]).then(m=>{
+  const a=m[0].initializeApp(CFG);FB={au:m[1],fs:m[2],auth:m[1].getAuth(a),db:m[2].getFirestore(a)};
+  FB.au.onAuthStateChanged(FB.auth,u=>{user=u;decideRole()})}).catch(e=>{console.error(e);cloudState='err';render()});
+</script>
+</body>
+</html>
