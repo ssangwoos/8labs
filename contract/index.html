@@ -58,6 +58,7 @@ table.list tr.row:hover td{background:var(--n1);cursor:pointer}
 .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .fld{display:flex;flex-direction:column;gap:4px;min-width:0}
 .fld.full{grid-column:1/-1}
+.endrow{display:flex;gap:8px;align-items:center}.endrow input{flex:1;min-width:0}.endrow .btn{flex:none;white-space:nowrap}
 .fld label{font-size:12px;color:var(--mute);font-weight:500}
 .fld input,.fld select,.fld textarea{border:1px solid var(--n3);border-radius:9px;padding:8px 10px;background:#fff;width:100%;min-width:0}
 .fld input:focus,.fld select:focus,.fld textarea:focus,.sku input:focus{outline:2px solid var(--orange);outline-offset:0;border-color:var(--orange)}
@@ -238,7 +239,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const kdate=s=>{if(!s)return '';const [y,m,d]=s.split('-').map(Number);return y+'년 '+m+'월 '+d+'일'};
 function endDate(start,months){if(!start||!months)return '';const [y,m,d]=start.split('-').map(Number);const e=new Date(y,m-1+Number(months),d);e.setDate(e.getDate()-1);
   return e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0')+'-'+String(e.getDate()).padStart(2,'0')}
-function endOf(c){const v=c.vars;if(v.rentEnd!==undefined)return v.rentEnd||'';if(!c.startDate)return '';if(v.weeks){const [y,m,d]=c.startDate.split('-').map(Number);const e=new Date(y,m-1,d+Number(v.weeks)*7-1);return e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0')+'-'+String(e.getDate()).padStart(2,'0')}return endDate(c.startDate,v.months)}
+function endOf(c){const v=c.vars;if(v.rentEnd!==undefined)return v.rentEnd||'';if(c.endEdit&&c.endManual)return c.endManual;return autoEnd(c)}
+function autoEnd(c){const v=c.vars;if(!c.startDate)return '';if(v.weeks){const [y,m,d]=c.startDate.split('-').map(Number);const e=new Date(y,m-1,d+Number(v.weeks)*7-1);return e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0')+'-'+String(e.getDate()).padStart(2,'0')}return endDate(c.startDate,v.months)}
 const unitOf=v=>v.weeks!=null?[v.weeks,'주']:[v.months,'개월'];
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2600)}
 const BL='<span class="blank"></span>';
@@ -464,7 +466,7 @@ function vEdit(){const c=D.contracts.find(x=>x.id===S.cid);if(!c){S.view='contra
    '<div class="card"><h2><span class="dot"></span>기본 정보</h2><div class="grid">'+
      (t.ourSide==='갑'?fld('갑 (우리 측)','<select data-f="partyId">'+popt+'</select>')+fld('을 ('+(t.roles&&t.roles.vendor||'상대방')+')','<select data-f="vendorId">'+vopt+'</select>'):fld('갑 (입점 업체)','<select data-f="vendorId">'+vopt+'</select>')+fld('을 (우리 측)','<select data-f="partyId">'+popt+'</select>'))+
      fld('계약 체결일',inp('contractDate',c.contractDate,'date'))+fld(t.noSku?'대관 시작일':'계약 시작일',inp('startDate',c.startDate,'date'))+
-     fld('상태','<select data-f="status">'+sopt+'</select>')+(c.vars.rentEnd!==undefined?fld('대관 종료일',inp('vars.rentEnd',c.vars.rentEnd,'date')):fld('종료일 (자동 계산)','<input id="endv" value="'+endOf(c)+'" disabled>'))+
+     fld('상태','<select data-f="status">'+sopt+'</select>')+(c.vars.rentEnd!==undefined?fld('대관 종료일',inp('vars.rentEnd',c.vars.rentEnd,'date')):fld(c.endEdit?'종료일 (직접 수정)':'종료일 (자동 계산)','<div class="endrow"><input id="endv" type="date" '+(c.endEdit?'data-f="endManual"':'disabled')+' value="'+endOf(c)+'"><button class="btn sm" data-a="endEdit">'+(c.endEdit?'자동 계산으로':'수정')+'</button></div>'))+
    '</div><p class="hint" style="margin:12px 0 0">업체가 목록에 없으면 <a href="#" data-a="nav" data-v="vendors">업체 메뉴</a>에서 먼저 등록하세요.</p></div>'+
    (t.noSku?'':'<div class="card"><h2><span class="dot"></span>SKU 관리</h2><p class="hint">판매가와 공급가는 VAT 포함 금액입니다. 공급률이 상한('+esc(c.vars.rate)+'%)을 넘으면 빨갛게 표시됩니다.</p><div id="skuwrap">'+skuTable(c)+'</div><button class="btn sm" data-a="addSku" style="margin-top:10px">+ SKU 추가</button></div>')+
    '<div class="card"><h2><span class="dot"></span>계약 조건</h2><p class="hint">비워 두면 계약서에 빈칸(밑줄)으로 인쇄됩니다.</p><div class="grid g3">'+vf+'</div></div>'+
@@ -517,6 +519,7 @@ app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)re
   else if(a==='new'){const n=newContract(el.dataset.t,el.dataset.vid);D.contracts.push(n);save();S.cid=n.id;S.view='edit';render();window.scrollTo(0,0)}
   else if(a==='blank'){printDoc(newContract(el.dataset.t),{blank:true})}
   else if(a==='open'){S.cid=el.dataset.id;S.view='edit';render();window.scrollTo(0,0)}
+  else if(a==='endEdit'){if(c.endEdit){c.endEdit=false}else{c.endEdit=true;c.endManual=c.endManual||autoEnd(c)}save();render();const ev=document.getElementById('endv');if(ev&&c.endEdit)ev.focus()}
   else if(a==='delC'){if(confirm('이 계약서를 삭제할까요? 되돌릴 수 없습니다.')){D.contracts=D.contracts.filter(x=>x.id!==S.cid);save();S.view='contracts';S.cid=null;render()}}
   else if(a==='addSku'){c.skus.push({id:uid(),name:'',barcode:'',spec:'',price:'',supply:'',qty:'',expiry:''});save();document.getElementById('skuwrap').innerHTML=skuTable(c);refreshPreview();
     const ins=document.querySelectorAll('#skuwrap input[data-k=name]');ins[ins.length-1].focus()}
