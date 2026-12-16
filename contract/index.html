@@ -386,9 +386,9 @@ function docHTML(c,opt){opt=opt||{};fillVars(c);const blank=!!opt.blank,t=tplOf(
   const parties='<div class="parties">'+(ourGap?pbox('갑',ourRole,ourRows)+pbox('을',venRole,venRows):pbox('갑',venRole,venRows)+pbox('을',ourRole,ourRows))+'</div>'+
     (T3?'<div class="parties"><div class="party"><div class="ptag"><b class="w">컨설팅사</b><span>'+esc(T3.role)+'</span></div><div class="g2">'+prow('대표자',T3.ceo)+prow('사업자등록번호',T3.bizno)+'</div>'+prow('주소',T3.addr)+'</div></div>':'');
   const atts=(!blank&&t.attach&&c.atts||[]).filter(a=>D.files&&D.files[a.id]);
-  const sum=t.summary(v,o).map(r=>(atts.length&&r[0]==='진열비')?[r[0],r[1]+' · 별첨 참여 확인서 기준']:r).map(r=>'<div class="sm"><span class="sk">'+r[0]+'</span><span class="sv">'+r[1]+'</span></div>').join('');
+  const sum=t.summary(v,o).map(r=>(atts.length&&r[0]==='진열비')?[r[0],r[1]+' · 별첨 견적서 기준']:r).map(r=>'<div class="sm"><span class="sk">'+r[0]+'</span><span class="sv">'+r[1]+'</span></div>').join('');
   let arts=t.articles(v,o);
-  if(atts.length)arts=arts.map(a=>(a[0]==='진열비'&&Array.isArray(a[1]))?[a[0],a[1].concat(['구좌, 이용 기간, 부가 옵션과 금액의 내역은 별첨 참여 확인서에 따른다. 그 밖의 조건이 확인서와 다를 때에는 이 계약서가 우선한다.'])]:a);
+  if(atts.length)arts=arts.map(a=>(a[0]==='진열비'&&Array.isArray(a[1]))?[a[0],a[1].concat(['구좌, 이용 기간, 부가 옵션과 금액의 내역은 별첨 견적서에 따른다. 그 밖의 조건이 견적서와 다를 때에는 이 계약서가 우선한다.'])]:a);
   const sp=(t.specials?t.specials(v):[]).concat((!blank&&c.special&&c.special.trim())?c.special.split('\n').map(x=>esc(x.trim())).filter(Boolean):[]);
   if(sp.length)arts=arts.concat([['특약 사항',sp]]);
   const ol=a=>'<ol class="cl">'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol>';
@@ -416,7 +416,7 @@ function docHTML(c,opt){opt=opt||{};fillVars(c);const blank=!!opt.blank,t=tplOf(
    '<p class="intro">'+(typeof t.intro==='function'?t.intro(o):t.intro)+'</p>'+
    '<div class="summary"><p class="lab">SUMMARY · 계약 요약</p><div class="smg">'+sum+'</div></div><p class="note">※ 요약은 이해를 돕기 위한 것이며, 조문과 다를 때에는 조문이 우선한다.</p>'+ah+
    '<div class="signpage"><p class="lab">SIGNATURE · 서명</p><p class="signintro">이 계약의 성립을 증명하기 위하여 계약서 '+(t.copies||2)+'통을 작성하고, '+who+' 서명 또는 기명날인한 뒤 각자 1통씩 보관한다.</p>'+
-   '<p class="date">'+date+'</p>'+sign+ap+'</div>'+atts.map((a,i)=>'<div class="attp"><p class="lab">APPENDIX · 별첨 3'+(atts.length>1?' ('+(i+1)+'/'+atts.length+')':'')+'</p><h2 class="ap">EIGHT NEXT 참여 확인서</h2><img src="'+D.files[a.id]+'" alt=""></div>').join('')+'</div>'}
+   '<p class="date">'+date+'</p>'+sign+ap+'</div>'+atts.map((a,i)=>'<div class="attp"><p class="lab">APPENDIX · 별첨 3'+(atts.length>1?' ('+(i+1)+'/'+atts.length+')':'')+'</p><h2 class="ap">EIGHT NEXT 견적서</h2><img src="'+D.files[a.id]+'" alt=""></div>').join('')+'</div>'}
 function printDoc(c,opt){document.getElementById('print-root').innerHTML=docHTML(c,opt);
   const old=document.title;const V=D.vendors.find(x=>x.id===c.vendorId);
   document.title=tplOf(c).name.replace(/\s*\(.*\)/,'')+' 계약서'+(opt.blank?' (초안)':(V?' - '+V.name:''));
@@ -478,12 +478,12 @@ function vEdit(){const c=D.contracts.find(x=>x.id===S.cid);if(!c){S.view='contra
      fld('상태','<select data-f="status">'+sopt+'</select>')+(c.vars.rentEnd!==undefined?fld('대관 종료일',inp('vars.rentEnd',c.vars.rentEnd,'date')):fld(c.endEdit?'종료일 (직접 수정)':'종료일 (자동 계산)','<div class="endrow"><input id="endv" type="date" '+(c.endEdit?'data-f="endManual"':'disabled')+' value="'+endOf(c)+'"><button class="btn sm" data-a="endEdit">'+(c.endEdit?'자동 계산으로':'수정')+'</button></div>'))+
    '</div><p class="hint" style="margin:12px 0 0">업체가 목록에 없으면 <a href="#" data-a="nav" data-v="vendors">업체 메뉴</a>에서 먼저 등록하세요.</p></div>'+
    (t.noSku?'':'<div class="card"><h2><span class="dot"></span>SKU 관리</h2><p class="hint">판매가와 공급가는 VAT 포함 금액입니다. 공급률이 상한('+esc(c.vars.rate)+'%)을 넘으면 빨갛게 표시됩니다.</p><div id="skuwrap">'+skuTable(c)+'</div><button class="btn sm" data-a="addSku" style="margin-top:10px">+ SKU 추가</button></div>')+
-   (t.attach?'<div class="card" id="attcard"><h2><span class="dot"></span>참여 확인서 첨부</h2><p class="hint">EIGHT NEXT 참여 확인서를 이미지나 PDF로 올리거나, 캡처한 뒤 이 화면에서 Ctrl+V로 붙여넣으세요. 파일을 끌어다 놓아도 됩니다. 계약서 맨 뒤에 별첨으로 인쇄됩니다(초안 출력에는 나오지 않습니다). 금액은 확인서의 공급가 합계에 맞춰 아래 "진열비" 칸을 고쳐 주세요.</p><div id="attwrap">'+attList(c)+'</div><label class="btn sm" style="display:inline-block;margin-top:10px">파일 올리기<input type="file" accept="image/*,application/pdf" multiple data-att="1" hidden></label></div>':'')+
+   (t.attach?'<div class="card" id="attcard"><h2><span class="dot"></span>견적서 첨부</h2><p class="hint">EIGHT NEXT 견적서를 이미지나 PDF로 올리거나, 캡처한 뒤 이 화면에서 Ctrl+V로 붙여넣으세요. 파일을 끌어다 놓아도 됩니다. 계약서 맨 뒤에 별첨으로 인쇄됩니다(초안 출력에는 나오지 않습니다). 금액은 견적서의 공급가 합계에 맞춰 아래 "진열비" 칸을 고쳐 주세요.</p><div id="attwrap">'+attList(c)+'</div><label class="btn sm" style="display:inline-block;margin-top:10px">파일 올리기<input type="file" accept="image/*,application/pdf" multiple data-att="1" hidden></label></div>':'')+
    '<div class="card"><h2><span class="dot"></span>계약 조건</h2><p class="hint">비워 두면 계약서에 빈칸(밑줄)으로 인쇄됩니다.</p><div class="grid g3">'+vf+'</div></div>'+
    '<div class="card"><h2><span class="dot"></span>특약 · 메모</h2><div class="grid">'+fld('특약 사항 (한 줄에 한 항, 계약서 마지막 조항으로 인쇄)','<textarea data-f="special">'+esc(c.special)+'</textarea>','full')+fld('내부 메모 (인쇄되지 않음)','<textarea data-f="memo">'+esc(c.memo)+'</textarea>','full')+'</div></div>'+
   '</div><div class="pvwrap"><div class="pvbar"><button class="btn acc" data-a="printFilled">업체 정보 포함 출력</button><button class="btn" data-a="printBlank">초안 출력 (업체 정보 없이)</button><label><input type="checkbox" id="sealck" '+(S.seal?'checked':'')+'> 우리 도장 찍기</label></div>'+
    '<div class="pv" id="pv"><div class="paper" id="paper">'+docHTML(c,{seal:S.seal})+'</div></div></div></div>'}
-function attList(c){const a=(c.atts||[]).filter(x=>D.files&&D.files[x.id]);if(!a.length)return '<p class="hint" style="margin:0">첨부한 확인서가 없습니다.</p>';
+function attList(c){const a=(c.atts||[]).filter(x=>D.files&&D.files[x.id]);if(!a.length)return '<p class="hint" style="margin:0">첨부한 견적서가 없습니다.</p>';
   return '<div class="atts">'+a.map((x,i)=>'<div class="attt"><img src="'+D.files[x.id]+'" alt=""><span>'+(i+1)+'</span><button class="x" data-a="delAtt" data-id="'+x.id+'" title="삭제">×</button></div>').join('')+'</div>'}
 function attRefresh(c){const w=document.getElementById('attwrap');if(w)w.innerHTML=attList(c);refreshPreview()}
 function toJpeg(src,w,h){const m=1400,sc=Math.min(1,m/w);let cv=document.createElement('canvas');cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(src,0,0,cv.width,cv.height);
@@ -502,7 +502,7 @@ async function addFiles(files){const c=D.contracts.find(x=>x.id===S.cid);if(!c||
     try{if(pdf)toast('PDF를 읽는 중입니다…');const pages=pdf?await pdfOf(f):await imgOf(f);
       pages.forEach(r=>{const id=uid();D.files=D.files||{};D.files[id]=r.src;c.atts=c.atts||[];c.atts.push({id:id,w:r.w,h:r.h});n++})}
     catch(e){toast(pdf?'PDF를 읽지 못했습니다. 인터넷 연결을 확인하거나 이미지로 올려 주세요.':'이미지를 읽지 못했습니다.')}}
-  if(n){save();attRefresh(c);toast('확인서 '+n+'장을 첨부했습니다. 진열비 금액을 확인해 주세요.')}}
+  if(n){save();attRefresh(c);toast('견적서 '+n+'장을 첨부했습니다. 진열비 금액을 확인해 주세요.')}}
 document.addEventListener('paste',e=>{if(S.view!=='edit')return;const c=D.contracts.find(x=>x.id===S.cid);if(!c||!tplOf(c).attach)return;
   const fs=[...((e.clipboardData||{}).items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addFiles(fs)}});
 document.addEventListener('dragover',e=>{if(S.view==='edit'&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
