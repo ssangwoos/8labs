@@ -45,6 +45,7 @@ button{cursor:pointer}
 .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--orange)}
 .hint{color:var(--mute);font-size:12.5px;margin:0 0 12px}
 table.list{width:100%;border-collapse:collapse}
+table.list td.upd{font-size:12.5px;color:var(--mute);white-space:nowrap}table.list td.upd small{display:block;font-size:11px;opacity:.8}
 table.list th{font-size:12px;color:var(--mute);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1.5px solid var(--olive)}
 table.list td{padding:11px 10px;border-bottom:1px solid var(--n2);vertical-align:middle}
 table.list tr.row:hover td{background:var(--n1);cursor:pointer}
@@ -188,13 +189,13 @@ let D={version:1,parties:[],vendors:[],contracts:[],settings:{},files:{}};
 let FB=null,user=null,role='',authMode='in',loaded={},unsubs=[],USERLIST=[],SYNC={parties:{},vendors:{},contracts:{},settings:'',files:{}},cloudState='wait',booted=false; // wait | ok | saving | err
 function norm(){(D.contracts||[]).forEach(c=>{if(c.templateId==='display'&&c.vars&&c.vars.weeks==null){c.vars.weeks=4;delete c.vars.months}if(c.templateId==='display'&&c.vars&&c.vars.renewPayDays==null)c.vars.renewPayDays=3;if(c.templateId==='display'&&c.vars&&c.vars.size==null)c.vars.size='약 1200 × 400mm 선반 1칸 (사이즈는 구좌에 따라 조금씩 상이합니다)'});
   (D.contracts||[]).forEach(c=>{if(c.templateId==='rental'&&c.vars&&!Array.isArray(c.vars.opDow)){c.vars.opDow=['토','일'];c.vars.opHours=c.vars.opHours||'11:00 - 19:00';c.vars.payDate=c.vars.payDate||c.vars.depositDate||'';delete c.vars.opDays;delete c.vars.depositPct;delete c.vars.depositDate;delete c.vars.balanceDate}});
-  D.parties=D.parties||[];D.vendors=D.vendors||[];D.contracts=D.contracts||[];D.settings=D.settings||{};D.files=D.files||{}}
+  D.parties=D.parties||[];D.vendors=D.vendors||[];D.contracts=D.contracts||[];D.settings=D.settings||{};D.files=D.files||{};ckInit()}
 let S={view:'contracts',cid:null,seal:true,vid:null};
 const isOwner=()=>role==='owner',allLoaded=()=>['parties','vendors','contracts','settings','files'].every(k=>loaded[k]);
 
 /* ================= 저장 (Firestore) ================= */
 let saveT=null,pushing=false,again=false;
-function save(){D.updatedAt=new Date().toISOString();if(!role)return;cloudState='saving';syncUI();clearTimeout(saveT);saveT=setTimeout(push,500)}
+function save(){stamp();D.updatedAt=new Date().toISOString();if(!role)return;cloudState='saving';syncUI();clearTimeout(saveT);saveT=setTimeout(push,500)}
 async function push(){if(!role||!FB)return;if(pushing){again=true;return}pushing=true;let ok=true;
   const meta=()=>({by:user.email,at:FB.fs.serverTimestamp()});
   try{for(const k of Object.keys(COLS)){const seen={};
@@ -458,11 +459,18 @@ function render(){
     ({contracts:vContracts,edit:vEdit,vendors:vVendors,party:vParty,data:vData}[S.view])()+'</main>';
   if(S.view==='edit')fitPreview()}
 function vContracts(){const rows=D.contracts.slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).map(c=>{const V=D.vendors.find(x=>x.id===c.vendorId);const e=endOf(c);
-    return '<tr class="row" data-a="open" data-id="'+c.id+'"><td><b>'+esc(V?V.name:'(업체 미지정)')+'</b></td><td><span class="tag t-'+c.templateId+'">'+tplOf(c).tag+'</span></td><td>'+(c.contractDate||'-')+'</td><td>'+(c.startDate?c.startDate+' ~ '+e:'-')+'</td><td>'+c.skus.length+'</td><td><span class="tag s-'+c.status+'">'+c.status+'</span></td></tr>'}).join('');
+    return '<tr class="row" data-a="open" data-id="'+c.id+'"><td><b>'+esc(V?V.name:'(업체 미지정)')+'</b></td><td><span class="tag t-'+c.templateId+'">'+tplOf(c).tag+'</span></td><td>'+(c.contractDate||'-')+'</td><td>'+(c.startDate?c.startDate+' ~ '+e:'-')+'</td><td>'+c.skus.length+'</td><td><span class="tag s-'+c.status+'">'+c.status+'</span></td><td class="upd"'+(c.updatedBy?' title="'+esc(c.updatedBy)+'"':'')+'>'+fmtDT(c.updatedAt||c.createdAt)+(c.updatedBy?'<small>'+esc(c.updatedBy.split('@')[0])+'</small>':'')+'</td></tr>'}).join('');
   const tp=Object.keys(TPL).map(k=>'<div class="tplc"><h3>'+TPL[k].name+'</h3><p>'+TPL[k].sub+'</p><div class="r"><button class="btn pri sm" data-a="new" data-t="'+k+'">이 양식으로 계약서 작성</button><button class="btn sm" data-a="blank" data-t="'+k+'">빈 초안 출력</button></div></div>').join('');
   return '<div class="top"><h1>계약서</h1></div><div class="card"><h2><span class="dot"></span>계약서 양식</h2><p class="hint">빈 초안은 업체 정보와 날짜 없이 인쇄됩니다. 인쇄 창에서 "PDF로 저장"을 고르면 파일로 남길 수 있습니다.</p><div class="tpl">'+tp+'</div></div>'+
-   '<div class="card"><h2><span class="dot"></span>작성한 계약서 '+D.contracts.length+'건</h2><table class="list"><tr><th>업체</th><th>종류</th><th>계약일</th><th>계약 기간</th><th>SKU</th><th>상태</th></tr>'+
-   (rows||'<tr><td colspan="6" class="empty">아직 작성한 계약서가 없습니다. 위에서 양식을 골라 시작하세요.</td></tr>')+'</table></div>'}
+   '<div class="card"><h2><span class="dot"></span>작성한 계약서 '+D.contracts.length+'건</h2><table class="list"><tr><th>업체</th><th>종류</th><th>계약일</th><th>계약 기간</th><th>SKU</th><th>상태</th><th>최종 수정</th></tr>'+
+   (rows||'<tr><td colspan="7" class="empty">아직 작성한 계약서가 없습니다. 위에서 양식을 골라 시작하세요.</td></tr>')+'</table></div>'}
+/* 계약서별 최종 수정일: 내용이 바뀐 계약서만 저장할 때 시각을 찍는다 */
+function ckey(c){const o=Object.assign({},c);delete o.updatedAt;delete o.updatedBy;return JSON.stringify(o)}
+function ckInit(){ckInit.m={};(D.contracts||[]).forEach(c=>{ckInit.m[c.id]=ckey(c)})}
+function stamp(){const m=ckInit.m||(ckInit.m={}),now=new Date().toISOString();(D.contracts||[]).forEach(c=>{const j=ckey(c);
+  if(m[c.id]===undefined){if(!c.updatedAt)c.updatedAt=c.createdAt||now}else if(m[c.id]!==j){c.updatedAt=now;if(typeof user!=='undefined'&&user&&user.email)c.updatedBy=user.email}
+  m[c.id]=ckey(c)})}
+function fmtDT(iso){if(!iso)return '-';const d=new Date(iso);if(isNaN(d))return '-';const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())}
 function fld(label,html,cls){return '<div class="fld '+(cls||'')+'"><label>'+label+'</label>'+html+'</div>'}
 function inp(path,val,type,extra){return '<input data-f="'+path+'" type="'+(type||'text')+'" value="'+esc(val==null?'':val)+'" '+(extra||'')+'>'}
 function vEdit(){const c=D.contracts.find(x=>x.id===S.cid);if(!c){S.view='contracts';return vContracts()}fillVars(c);const t=tplOf(c);
