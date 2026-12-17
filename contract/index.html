@@ -186,7 +186,7 @@ const OWNER='8_beauty@naver.com',COLS={parties:'ct_parties',vendors:'ct_vendors'
 const uid=()=>Math.random().toString(36).slice(2,10);
 let D={version:1,parties:[],vendors:[],contracts:[],settings:{},files:{}};
 let FB=null,user=null,role='',authMode='in',loaded={},unsubs=[],USERLIST=[],SYNC={parties:{},vendors:{},contracts:{},settings:'',files:{}},cloudState='wait',booted=false; // wait | ok | saving | err
-function norm(){(D.contracts||[]).forEach(c=>{if(c.templateId==='display'&&c.vars&&c.vars.weeks==null){c.vars.weeks=4;delete c.vars.months}if(c.templateId==='display'&&c.vars&&c.vars.renewPayDays==null)c.vars.renewPayDays=3;if(c.templateId==='display'&&c.vars&&c.vars.size==null)c.vars.size='1,200 × 400mm 선반 1칸'});
+function norm(){(D.contracts||[]).forEach(c=>{if(c.templateId==='display'&&c.vars&&c.vars.weeks==null){c.vars.weeks=4;delete c.vars.months}if(c.templateId==='display'&&c.vars&&c.vars.renewPayDays==null)c.vars.renewPayDays=3;if(c.templateId==='display'&&c.vars&&c.vars.size==null)c.vars.size='약 1200 × 400mm 선반 1칸 (사이즈는 구좌에 따라 조금씩 상이합니다)'});
   (D.contracts||[]).forEach(c=>{if(c.templateId==='rental'&&c.vars&&!Array.isArray(c.vars.opDow)){c.vars.opDow=['토','일'];c.vars.opHours=c.vars.opHours||'11:00 - 19:00';c.vars.payDate=c.vars.payDate||c.vars.depositDate||'';delete c.vars.opDays;delete c.vars.depositPct;delete c.vars.depositDate;delete c.vars.balanceDate}});
   D.parties=D.parties||[];D.vendors=D.vendors||[];D.contracts=D.contracts||[];D.settings=D.settings||{};D.files=D.files||{}}
 let S={view:'contracts',cid:null,seal:true,vid:null};
@@ -293,7 +293,7 @@ const TPL={
    ['해지',['어느 한쪽이 이 계약을 위반하고, 상대방의 서면 시정 요구를 받은 날부터 '+F(v.cureDays)+'일 이내에 고치지 않으면 상대방은 계약을 해지할 수 있다.','계약 기간 중이라도 어느 한쪽이 '+F(v.termNotice)+'일 전에 서면으로 알리면 계약을 해지할 수 있다.','해지 뒤의 정산과 재고 회수는 정산 조항과 재고 회수 조항에 따른다.']],
    a.nda,a.etc]}},
  display:{attach:true,name:'프라임 매대 (4주 50만 원)',tag:'프라임 매대',title:n=>n+' 프라임 매대 계약서',sub:'브랜드 전용 선반 1칸 이용 · 위탁판매',eyebrow:'PRIME SHELF AGREEMENT',
-  defaults:(()=>{const d=Object.assign({weeks:4,renewPayDays:3,rate:50,size:'1,200 × 400mm 선반 1칸',place:'',initQty:'선반 1칸에 맞춰 협의',fee:500000},COMMON,{termNotice:7});delete d.noticeDays;return d})(),
+  defaults:(()=>{const d=Object.assign({weeks:4,renewPayDays:3,rate:50,size:'약 1200 × 400mm 선반 1칸 (사이즈는 구좌에 따라 조금씩 상이합니다)',place:'',initQty:'선반 1칸에 맞춰 협의',fee:500000},COMMON,{termNotice:7});delete d.noticeDays;return d})(),
   intro:'갑과 을은 을의 약국 안 프라임 매대를 갑의 브랜드 전용으로 이용하고 갑의 제품을 위탁판매하는 데 합의하고, 다음과 같이 계약을 체결한다.',
   summary:v=>[['계약 방식','프라임 매대(브랜드 전용 선반) 이용 + 위탁판매'],['매대 규격',esc(v.size)+', 한 브랜드 단독'],['진열비',esc(v.weeks)+'주 '+won(v.fee)+'원 (VAT 별도)'],['매대 위치',v.place?esc(v.place):'구좌 안에서 협의하여 선택, 을이 보장'],
     ['공급률','협의한 판매가의 '+esc(v.rate)+'% 이하 기준, 협의하여 조정 (VAT 포함)'],['판매 정산','매월 말 마감, 익월 '+esc(v.settleDay)+'일까지 을이 갑에게 정산'],['세금계산서','판매분은 익월 '+esc(v.invoiceDay)+'일까지 갑이 발행'],
