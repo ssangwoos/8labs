@@ -525,12 +525,26 @@ function skuTable(c){const cap=Number(c.vars.rate)||0;
 function refreshPreview(){const c=D.contracts.find(x=>x.id===S.cid);const p=document.getElementById('paper');if(c&&p){p.innerHTML=docHTML(c,{seal:S.seal})}}
 function fitPreview(){const pv=document.getElementById('pv'),p=document.getElementById('paper');if(!pv||!p)return;p.style.zoom=1;const z=Math.min(1,(pv.clientWidth-32)/p.offsetWidth);p.style.zoom=z}
 window.addEventListener('resize',fitPreview);
+const PV_KEYS={'상호':'name','대표자':'ceo','대표':'ceo','사업자등록번호':'bizno','사업자번호':'bizno','주소':'addr','담당자':'manager','연락처':'phone','전화':'phone','휴대폰':'phone','이메일':'email','메일':'email','정산 계좌':'account','정산계좌':'account','계좌':'account','메모':'memo','브랜드':'_brand','회사':'_co','회사명':'_co'};
+function pvParse(t){return String(t||'').split(/\[EIGHT 업체\]/).map(b=>{const o={};b.split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*([^:：]{1,12})\s*[:：]\s*(.*)$/);if(!m)return;const k=PV_KEYS[m[1].trim()];if(k&&m[2].trim())o[k]=m[2].trim()});if(!o.name)o.name=o._co&&o._brand&&o._co!==o._brand?o._co+'('+o._brand+')':(o._brand||o._co||'');return o}).filter(o=>o.name)}
+const pvKey=v=>String(v||'').toLowerCase().replace(/\(주\)|주식회사|\s/g,'');
+function pvFind(o){const n=pvKey(o.name),b=pvKey(o._brand),c=pvKey(o._co);return D.vendors.find(v=>{const k=pvKey(v.name);if(!k)return false;return k===n||(b&&(k===b||k.includes('('+b+')')))||(c&&k===c)})}
+function pasteVOpen(){let ov=document.getElementById('pvOv');if(ov)ov.remove();ov=document.createElement('div');ov.id='pvOv';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(30,35,15,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+  ov.innerHTML='<div class="card" style="width:min(560px,100%);margin:0"><h2><span class="dot"></span>붙여넣기 등록</h2><p class="hint">넥스트 브랜드 업체 DB에서 "복사"를 누른 뒤 아래 칸에 붙여넣으세요(Ctrl+V). 여러 곳을 이어 붙여도 됩니다. 이미 있는 업체면 빈칸만 채웁니다.</p><textarea id="pvT" style="width:100%;height:220px;font-size:13px" placeholder="[EIGHT 업체]&#10;상호: 와이레이블(티프)&#10;담당자: …"></textarea><div id="pvMsg" class="hint" style="margin:8px 0 0"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="pvX">취소</button><button class="btn pri" id="pvGo">등록</button></div></div>';
+  document.body.appendChild(ov);const ta=ov.querySelector('#pvT'),msg=ov.querySelector('#pvMsg');
+  const upd=()=>{const L=pvParse(ta.value);msg.textContent=L.length?L.map(o=>(pvFind(o)?'기존 업체에 채움: ':'새로 등록: ')+o.name).join(' · '):''};
+  ta.addEventListener('input',upd);ov.querySelector('#pvX').onclick=()=>ov.remove();ov.addEventListener('click',e=>{if(e.target===ov)ov.remove()});
+  ov.querySelector('#pvGo').onclick=()=>{const L=pvParse(ta.value);if(!L.length){msg.textContent='읽을 수 있는 업체 정보가 없습니다. "상호: …" 줄이 있어야 합니다.';return}
+    let last=null,nN=0,nU=0;L.forEach(o=>{let v=pvFind(o);if(v){nU++;Object.keys(o).forEach(k=>{if(k[0]!=='_'&&k!=='name'&&!String(v[k]||'').trim())v[k]=o[k]})}else{nN++;v={id:uid(),name:'',ceo:'',bizno:'',addr:'',manager:'',phone:'',email:'',account:'',memo:''};Object.keys(o).forEach(k=>{if(k[0]!=='_')v[k]=o[k]});D.vendors.push(v)}last=v});
+    S.vid=last.id;save();ov.remove();render();toast((nN?'새 업체 '+nN+'곳 등록':'')+(nN&&nU?' · ':'')+(nU?'기존 '+nU+'곳 빈칸 채움':''))};
+  ta.focus();try{navigator.clipboard.readText().then(t=>{if(!ta.value&&/\[EIGHT 업체\]/.test(t)){ta.value=t;upd()}},()=>{})}catch(e){}}
 function vVendors(){const v=D.vendors.find(x=>x.id===S.vid);
   const rows=D.vendors.map(x=>'<tr class="row" data-a="pickV" data-id="'+x.id+'"><td><b>'+esc(x.name||'(이름 없음)')+'</b></td><td>'+esc(x.ceo||'')+'</td><td>'+esc(x.bizno||'')+'</td><td>'+esc([x.manager,x.phone].filter(Boolean).join(' · '))+'</td><td>'+D.contracts.filter(c=>c.vendorId===x.id).length+'</td></tr>').join('');
   const form=v?'<div class="card"><h2><span class="dot"></span>업체 정보</h2><div class="grid">'+fld('상호',inp('v.name',v.name))+fld('대표자',inp('v.ceo',v.ceo))+fld('사업자등록번호',inp('v.bizno',v.bizno))+fld('주소',inp('v.addr',v.addr))+
     fld('담당자',inp('v.manager',v.manager))+fld('연락처',inp('v.phone',v.phone))+fld('이메일',inp('v.email',v.email))+fld('정산 계좌',inp('v.account',v.account))+fld('메모','<textarea data-f="v.memo">'+esc(v.memo||'')+'</textarea>','full')+
     '</div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">'+Object.keys(TPL).map(k=>'<button class="btn pri sm" data-a="new" data-t="'+k+'" data-vid="'+v.id+'">'+TPL[k].tag+' 계약서 작성</button>').join('')+'<span style="flex:1"></span><button class="btn del sm" data-a="delV">업체 삭제</button></div></div>':'';
-  return '<div class="top"><h1>업체</h1><span class="sp"></span><button class="btn pri" data-a="addV">+ 업체 등록</button></div>'+form+
+  return '<div class="top"><h1>업체</h1><span class="sp"></span><button class="btn" data-a="pasteV">붙여넣기 등록</button> <button class="btn pri" data-a="addV">+ 업체 등록</button></div>'+form+
    '<div class="card"><h2><span class="dot"></span>등록한 업체 '+D.vendors.length+'곳</h2><table class="list"><tr><th>상호</th><th>대표자</th><th>사업자등록번호</th><th>담당자 · 연락처</th><th>계약서</th></tr>'+(rows||'<tr><td colspan="5" class="empty">등록한 업체가 없습니다.</td></tr>')+'</table></div>'}
 function vParty(){return '<div class="top"><h1>우리 정보 · 도장</h1><span class="sp"></span><button class="btn" data-a="addP">+ 계약 당사자 추가</button></div><p class="hint">계약서의 "을"로 들어가는 우리 측 정보입니다. 다른 사업자로 계약할 때는 당사자를 추가하고, 계약서에서 고르세요.</p>'+
   D.parties.map((p,i)=>'<div class="card"><h2><span class="dot"></span>'+esc(p.name||'새 당사자')+'</h2><div class="grid">'+fld('상호',inp('p.'+i+'.name',p.name))+fld('구분 (예: 약국, 운영사)',inp('p.'+i+'.role',p.role))+fld('대표자',inp('p.'+i+'.ceo',p.ceo))+fld('사업자등록번호',inp('p.'+i+'.bizno',p.bizno))+
@@ -569,6 +583,7 @@ app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)re
   else if(a==='delSku'){c.skus.splice(Number(el.dataset.i),1);save();document.getElementById('skuwrap').innerHTML=skuTable(c);refreshPreview()}
   else if(a==='printFilled'){if(!c.vendorId&&!confirm('업체를 고르지 않았습니다. 업체 칸이 빈 채로 출력할까요?'))return;printDoc(c,{seal:S.seal})}
   else if(a==='printBlank'){printDoc(c,{blank:true})}
+  else if(a==='pasteV'){pasteVOpen()}
   else if(a==='addV'){const v={id:uid(),name:'',ceo:'',bizno:'',addr:'',manager:'',phone:'',email:'',account:'',memo:''};D.vendors.push(v);S.vid=v.id;save();render();document.querySelector('[data-f="v.name"]').focus()}
   else if(a==='pickV'){S.vid=el.dataset.id;render();window.scrollTo(0,0)}
   else if(a==='delV'){const n=D.contracts.filter(x=>x.vendorId===S.vid).length;if(confirm(n?'이 업체로 작성한 계약서가 '+n+'건 있습니다. 업체만 삭제하고 계약서는 남길까요?':'이 업체를 삭제할까요?')){D.vendors=D.vendors.filter(x=>x.id!==S.vid);S.vid=null;save();render()}}
