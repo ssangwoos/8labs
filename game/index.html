@@ -66,6 +66,7 @@
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 const GAMES = [
   { id: 'claw', name: '인형뽑기', emoji: '🧸', desc: 'TV 속 인형뽑기 기계를 폰 조이스틱으로 조종. 인형이 안고 있는 제품이 경품.', tv: 'claw/tv.html', admin: 'claw/admin.html', play: 'claw/play.html' },
+  { id: 'walk', name: '성수 워크 스탬프 투어', emoji: '🗺️', desc: '대형 화면의 성수동 3D 지도를 폰 조이스틱으로 걸어 다니고, 가고 싶은 곳을 스크랩 → 실제 방문 GPS 인증 → 스탬프 3개 이상이면 선물.', tv: 'walk/tv.html', play: 'walk/play.html', nums: [['TV', s => s.on ? 'ON' : 'OFF'], ['조종 중', s => s.on ? (s.players || 0) : 0], ['대기', s => s.on ? (s.queue || 0) : 0]], playLabel: '폰 화면 테스트' },
 ];
 const status = {};
 const keep = new URLSearchParams(location.search).get('broker') ? location.search : '';
@@ -77,16 +78,16 @@ function render() {
       <div class="art">${g.emoji}</div>
       <h2>${esc(g.name)} <span class="badge ${on ? '' : 'soon'}">${on ? '운영 중' : 'TV 꺼짐'}</span></h2>
       <p>${esc(g.desc)}</p>
-      <div class="nums">
+      <div class="nums">${g.nums ? g.nums.map(n => `<div><small>${n[0]}</small><b>${n[1](Object.assign({ on }, st))}</b></div>`).join('') : `
         <div><small>TV</small><b>${on ? 'ON' : 'OFF'}</b></div>
         <div><small>접속 폰</small><b>${on ? st.players || 0 : 0}</b></div>
         <div><small>대기</small><b>${on ? st.queue || 0 : 0}</b></div>
-        <div><small>오늘 당첨</small><b>${st.winsToday || 0}</b></div>
+        <div><small>오늘 당첨</small><b>${st.winsToday || 0}</b></div>`}
       </div>
       <div class="acts">
         <a class="btn" href="${g.tv}${keep}" target="_blank">TV 화면 열기</a>
-        <a class="btn dark" href="${g.admin}${keep}">관리자</a>
-        <a class="btn ghost" href="${st.playUrl || g.play + keep}" target="_blank">조이스틱 테스트</a>
+        ${g.admin ? `<a class="btn dark" href="${g.admin}${keep}">관리자</a>` : ''}
+        <a class="btn ghost" href="${st.playUrl || g.play + keep}" target="_blank">${g.playLabel || '조이스틱 테스트'}</a>
       </div>
     </div>`;
   });
@@ -95,9 +96,9 @@ function render() {
 }
 document.getElementById('addr').textContent = Net.room;
 Net.connect({
-  prefix: 'dash', subscribe: [Net.T.tv],
+  prefix: 'dash', subscribe: [Net.T.tv, 'eight/walk/' + Net.room + '/tv'],
   onStatus(ok) { document.getElementById('dot').style.background = ok ? '#2FCFAE' : '#FF5C8A'; },
-  onMessage(topic, m) { if (m) { status.claw = m; render(); } },
+  onMessage(topic, m) { if (!m) return; if (topic.indexOf('eight/walk/') === 0) status.walk = { online: !!m.on, ts: m.ts || Date.now(), players: m.cur ? 1 : 0, queue: (m.q || []).length }; else status.claw = m; render(); },
 });
 render(); setInterval(render, 5000);
 </script>
