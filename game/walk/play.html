@@ -15,7 +15,7 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit}
 header{flex:none;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--ink);color:#fff}
 header b{font-size:14px;font-weight:900;letter-spacing:.1em;flex:1}header b i{font-style:normal;color:var(--or)}
 #prog{background:var(--or);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:900}
-#lg{background:#2b2e36;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;color:#fff}
+#lg{background:#2b2e36;border-radius:999px;padding:5px 8px;font:800 12px Pretendard,sans-serif;color:#fff;border:0;outline:0;max-width:104px}
 main{flex:1;position:relative;overflow:hidden}
 .view{position:absolute;inset:0;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 24px}
 .view.on{display:block}
@@ -40,8 +40,10 @@ h2{font-size:20px;font-weight:900;letter-spacing:-.02em}
 .mini .tx span{font-size:12px;font-weight:700;color:var(--mut)}
 .star{flex:none;width:42px;height:42px;border-radius:50%;background:#f1ede4;font-size:20px;display:grid;place-items:center;filter:grayscale(1);opacity:.55}
 .star.on{filter:none;opacity:1;background:#fff1e3}
-#padWrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:210px}
-#pad{position:relative;width:min(62vw,250px);height:min(62vw,250px);border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px var(--line);touch-action:none}
+#padWrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:170px}
+#chs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 2px}#chs img{width:100%;aspect-ratio:1;border-radius:50%;opacity:.45;display:block}#chs img.on{opacity:1;box-shadow:0 0 0 3px var(--or)}
+#padBtns{display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px!important}#padBtns button{padding:9px 0;touch-action:none}#spv{text-align:center;font-size:13px;font-weight:900;align-self:center;grid-column:span 2}
+#pad{position:relative;width:min(52vw,210px);height:min(52vw,210px);border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px var(--line);touch-action:none}
 #pad.off{opacity:.35}
 #knob{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:var(--ink);box-shadow:inset 0 -8px 0 rgba(0,0,0,.3);transition:transform .1s}
 #knob.drag{transition:none}
@@ -80,13 +82,13 @@ h2{font-size:20px;font-weight:900;letter-spacing:-.02em}
 </style>
 </head>
 <body>
-<header><b>EIGHT <i>SEONGSU WALK</i></b><button id="lg">EN</button><div id="prog">🏁 0/3</div></header>
+<header><b>EIGHT <i>SEONGSU WALK</i></b><select id="lg" aria-label="Language"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">简体中文</option><option value="tw">繁體中文(台灣)</option><option value="hk">繁體中文</option></select><div id="prog">🏁 0/3</div></header>
 <main>
  <section class="view on" id="v-pad">
   <div class="card" id="st"></div>
   <div class="card" id="nearBox" style="display:none"></div>
   <div id="padWrap"><div id="pad" class="off"><div id="knob"></div></div></div>
-  <div id="padBtns"><button class="btn ghost sm" data-a="zout">－</button><button class="btn ghost sm" data-a="home" id="bHome"></button><button class="btn ghost sm" data-a="zin">＋</button></div>
+  <div id="padBtns"><button class="btn ghost sm" data-rv="1,0">⟲</button><button class="btn ghost sm" data-rv="0,1">▲</button><button class="btn ghost sm" data-rv="0,-1">▼</button><button class="btn ghost sm" data-rv="-1,0">⟳</button><button class="btn ghost sm" data-a="zout">－</button><button class="btn ghost sm" data-a="home" id="bHome" style="grid-column:span 2"></button><button class="btn ghost sm" data-a="zin">＋</button><button class="btn ghost sm" data-a="spd-">🐢</button><div id="spv"></div><button class="btn ghost sm" data-a="spd+">🐇</button></div>
  </section>
  <section class="view" id="v-list"><div id="chips"></div><div id="rows"></div></section>
  <section class="view" id="v-tour"></section>
@@ -107,7 +109,7 @@ const LS={get(k,d){try{let v=localStorage.getItem(k);return v==null?d:JSON.parse
 /* ---------- 언어 ---------- */
 const nl=(navigator.language||'ko').toLowerCase();
 let NL=nl.startsWith('ko')?'ko':nl.startsWith('ja')?'ja':/^zh-(tw|hk|hant)/.test(nl)?'tw':nl.startsWith('zh')?'zh':'en';
-let UI=LS.get('ew_ui',NL==='ko'?'ko':'en');
+let UI=LS.get('ew_ui',NL);const LI={ko:0,en:1,ja:2,zh:3,tw:4,hk:4};if(!(UI in LI))UI='en';let myCh=Math.max(0,Math.min(11,+LS.get('ew_ch',Math.floor(Math.random()*12))||0));
 const TX={
  pad:['조종','Play'],list:['장소','Places'],tour:['내 투어','My tour'],
  conn:['연결 중…','Connecting…'],tvoff:['대형 화면이 꺼져 있어요','The big screen is off'],tvoffd:['장소 보기·스크랩·방문 인증은 그대로 쓸 수 있어요.','You can still browse places, scrap and check in.'],
@@ -126,10 +128,11 @@ const TX={
  winH:['🎉 미션 성공!','🎉 Mission complete!'],winD:['스탬프 {n}개 · {g}','{n} stamps · {g}'],winS:['에이트성수스퀘어 직원에게 이 화면을 보여 주세요','Show this screen to staff at EIGHT SEONGSU SQUARE'],staff:['직원 확인 (선물 지급)','Staff check (give gift)'],
  pinT:['직원 확인','Staff check'],pinD:['직원이 확인 번호를 입력합니다','Staff enters the code'],ok:['확인','OK'],pinBad:['번호가 맞지 않아요','Wrong code'],got:['선물 수령 완료 · {t}','Gift received · {t}'],more:['{n}곳만 더 방문하면 선물!','{n} more to go!'],test:['테스트 모드','TEST MODE']
 };
-const t=(k,v)=>{let s=(TX[k]||[k,k])[UI==='ko'?0:1];if(v)for(let a in v)s=s.replace('{'+a+'}',v[a]);return s};
-const CAT={'음식점':['🍽','Food'],'카페':['☕','Cafe'],'패션':['👕','Fashion'],'뷰티':['💄','Beauty'],'기타':['📍','Etc']};
-const cat=c=>(CAT[c]||CAT['기타'])[0]+' '+(UI==='ko'?c:(CAT[c]||CAT['기타'])[1]);
-const SL=()=>UI==='ko'?'ko':(NL==='ko'?'en':NL);
+Object.assign(TX,{fin:['완료하기','Finish'],pick:['캐릭터 고르기','Pick a character'],spd:['속도','Speed'],minu:['분 · ',' min · ']});const TX2={"pad": ["操作", "操控", "操控"], "list": ["スポット", "地点", "地點"], "tour": ["マイツアー", "我的行程", "我的行程"], "conn": ["接続中…", "连接中…", "連線中…"], "tvoff": ["大型スクリーンがオフです", "大屏幕已关闭", "大螢幕已關閉"], "tvoffd": ["スポット閲覧・スクラップ・訪問認証はそのまま使えます。", "仍可浏览地点、收藏和到访认证。", "仍可瀏覽地點、收藏與到訪認證。"], "hello": ["大型スクリーンのキャラクターを<br><em>スマホで操作</em>しよう", "用手机<em>操控</em><br>大屏幕上的角色", "用手機<em>操控</em><br>大螢幕上的角色"], "nick": ["ニックネーム（画面に表示）", "昵称（显示在屏幕上）", "暱稱（顯示在螢幕上）"], "start": ["操作スタート", "开始操控", "開始操控"], "wait": ["あと <em>{n}番目</em>", "前面还有 <em>第{n}位</em>", "目前排在 <em>第{n}位</em>"], "waitd": ["待っている間に📍スポットで行きたい場所をスクラップしましょう。", "等待时可在📍地点里收藏想去的地方。", "等待時可在📍地點裡收藏想去的地方。"], "cancel": ["順番待ちをやめる", "取消排队", "取消排隊"], "turn": ["<em>あなたの番！</em>ジョイスティックを動かそう", "<em>轮到你了！</em>请移动摇杆", "<em>輪到你了！</em>請移動搖桿"], "left": ["残り {t}", "剩余 {t}", "剩餘 {t}"], "free": ["待っている人がいないので続けられます", "没有人排队，可以继续操控", "沒有人排隊，可以繼續操控"], "stop": ["やめる", "结束", "結束"], "home": ["🏠 スクエアへ", "🏠 回广场", "🏠 回廣場"], "nearh": ["キャラクターの目の前", "角色面前", "角色面前"], "all": ["すべて", "全部", "全部"], "scr": ["⭐ スクラップ", "⭐ 收藏", "⭐ 收藏"], "walk": ["スクエアから徒歩約{m}分 · {d}m", "从广场步行约{m}分钟 · {d}m", "從廣場步行約{m}分鐘 · {d}m"], "fl": ["{f}階", "{f}楼", "{f}樓"], "bScr": ["⭐ スクラップする", "⭐ 收藏", "⭐ 收藏"], "bUn": ["⭐ スクラップ解除", "⭐ 取消收藏", "⭐ 取消收藏"], "bNav": ["🧭 大型スクリーンで道案内", "🧭 在大屏幕上导航", "🧭 在大螢幕上導航"], "bNavX": ["🧭 道案内は自分の番のとき", "🧭 轮到你时可导航", "🧭 輪到你時可導航"], "bPng": ["🖼 画像を保存", "🖼 保存图片", "🖼 儲存圖片"], "bGif": ["🎞 道案内GIFを保存", "🎞 保存路线GIF", "🎞 儲存路線GIF"], "bMap": ["地図アプリで見る", "在地图应用中查看", "在地圖 App 中查看"], "scrOk": ["スクラップしました！🎁マイツアーに追加", "已收藏！已加入🎁我的行程", "已收藏！已加入🎁我的行程"], "scrNo": ["スクラップを解除しました", "已取消收藏", "已取消收藏"], "navOk": ["大型スクリーンで道案内を開始します", "大屏幕开始导航", "大螢幕開始導航"], "making": ["作成中…", "生成中…", "產生中…"], "resT": ["画像を長押しして保存することもできます", "也可以长按图片保存", "也可以長按圖片儲存"], "save": ["📥 保存 / 共有", "📥 保存 / 分享", "📥 儲存 / 分享"], "close": ["閉じる", "关闭", "關閉"], "tH": ["聖水スタンプツアー", "圣水集章之旅", "聖水集章之旅"], "tD": ["行きたい場所をスクラップし、実際に訪れて📍到着認証をするとスタンプが押されます。{n}か所以上集めてEIGHT SEONGSU SQUAREに戻るとプレゼントを差し上げます。", "收藏想去的地方，实际到访后点击📍到达认证即可盖章。集满{n}处以上回到 EIGHT SEONGSU SQUARE 即可领取礼物。", "收藏想去的地方，實際到訪後點選📍到達認證即可蓋章。集滿{n}處以上回到 EIGHT SEONGSU SQUARE 即可領取禮物。"], "gifts": ["プレゼント", "礼物", "禮物"], "gN": ["{n}個", "{n}个", "{n}個"], "my": ["マイスクラップ", "我的收藏", "我的收藏"], "none": ["まだスクラップがありません。<br>📍スポットで⭐を押してください。", "还没有收藏。<br>请在📍地点里点⭐。", "還沒有收藏。<br>請在📍地點裡點⭐。"], "chk": ["📍 到着認証", "📍 到达认证", "📍 到達認證"], "done": ["訪問済み", "已到访", "已到訪"], "locating": ["位置を確認中…", "正在确认位置…", "正在確認位置…"], "far": ["まだ約{d}m離れています。お店の前でもう一度押してください。", "距离还有约{d}m，请到店门口再试。", "距離還有約{d}m，請到店門口再試。"], "gpsNo": ["位置を確認できませんでした。位置情報を許可してください。", "无法获取位置，请允许定位权限。", "無法取得位置，請允許定位權限。"], "stOk": ["✅ {n} 訪問スタンプ！", "✅ {n} 到访盖章！", "✅ {n} 到訪蓋章！"], "winH": ["🎉 ミッション成功！", "🎉 任务完成！", "🎉 任務完成！"], "winD": ["スタンプ{n}個 · {g}", "{n}个印章 · {g}", "{n}個印章 · {g}"], "winS": ["EIGHT SEONGSU SQUAREのスタッフにこの画面を見せてください", "请向 EIGHT SEONGSU SQUARE 工作人员出示此画面", "請向 EIGHT SEONGSU SQUARE 工作人員出示此畫面"], "staff": ["スタッフ確認（プレゼント受け渡し）", "工作人员确认（发放礼物）", "工作人員確認（發放禮物）"], "pinT": ["スタッフ確認", "工作人员确认", "工作人員確認"], "pinD": ["スタッフが確認番号を入力します", "由工作人员输入确认码", "由工作人員輸入確認碼"], "ok": ["確認", "确认", "確認"], "pinBad": ["番号が違います", "确认码不正确", "確認碼不正確"], "got": ["プレゼント受け取り済み · {t}", "已领取礼物 · {t}", "已領取禮物 · {t}"], "more": ["あと{n}か所でプレゼント！", "再去{n}处即可领礼物！", "再去{n}處即可領禮物！"], "test": ["テストモード", "测试模式", "測試模式"], "fin": ["完了する", "完成", "完成"], "pick": ["キャラクターを選ぶ", "选择角色", "選擇角色"], "spd": ["速さ", "速度", "速度"], "minu": ["分 · ", " 分钟 · ", " 分鐘 · "]};for(let k in TX2)TX[k]=TX[k].concat(TX2[k]);
+const t=(k,v)=>{let a=TX[k]||[k,k],s=a[LI[UI]]||a[1];if(v)for(let a in v)s=s.replace('{'+a+'}',v[a]);return s};
+const CAT={'음식점':['🍽','Food','グルメ','餐饮','餐飲'],'카페':['☕','Cafe','カフェ','咖啡','咖啡'],'패션':['👕','Fashion','ファッション','时尚','時尚'],'뷰티':['💄','Beauty','ビューティー','美妆','美妝'],'기타':['📍','Etc','その他','其他','其他']};
+const cat=c=>(CAT[c]||CAT['기타'])[0]+' '+(UI==='ko'?c:(CAT[c]||CAT['기타'])[LI[UI]]);
+const SL=()=>UI==='hk'?'tw':UI;
 const nm=s=>{let l=SL();return (l!=='ko'&&s.t&&s.t[l]&&s.t[l].n)||s.n};
 const ds=s=>{let l=SL();return (l!=='ko'&&s.t&&s.t[l]&&s.t[l].d)||s.d||''};
 const ph=s=>s.ph?'photos/'+s.ph+'.jpg':'';
@@ -144,7 +147,7 @@ function toast(m){let e=$('toast');e.innerHTML=m;e.classList.add('on');clearTime
 function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 /* ---------- 통신 ---------- */
 const room=qs.get('room')||(window.EIGHT||{}).room||'test',BASE='eight/walk/'+room,T={up:BASE+'/up',tv:BASE+'/tv'};
-function send(m){if(!cli||!online)return;cli.publish(T.up,JSON.stringify(Object.assign({id:cid,name:nick},m)),{qos:0})}
+function send(m){if(!cli||!online)return;cli.publish(T.up,JSON.stringify(Object.assign({id:cid,name:nick,ch:myCh},m)),{qos:0})}
 function tvOn(){return online&&tv&&tv.on&&Date.now()-tvAt<15000}
 const mine=()=>tvOn()&&tv.cur&&tv.cur.id===cid,qpos=()=>tvOn()?(tv.q||[]).indexOf(cid):-1;
 let wasMine=false;
@@ -163,9 +166,9 @@ let stKey='';
 function rPad(tick){let h,k;
  if(!online){k='c';h='<h2>'+t('conn')+'</h2>'}
  else if(!tvOn()){k='o';h='<h2>'+t('tvoff')+'</h2><p class="mut" style="margin-top:6px">'+t('tvoffd')+'</p>'}
- else if(mine()){let l=tv.cur.left;k='m'+(l==null?'':l);h='<h2>'+t('turn')+'</h2><p class="mut" style="margin-top:4px">'+(l==null?t('free'):t('left',{t:Math.floor(l/60)+':'+String(l%60).padStart(2,'0')}))+'</p>'}
+ else if(mine()){let l=tv.cur.left;k='m'+(l==null?'':l);$('spv').textContent=t('spd')+' '+(tv.sp||5)+'/10';h='<h2>'+t('turn')+'</h2><p class="mut" style="margin-top:4px">'+(l==null?t('free'):t('left',{t:Math.floor(l/60)+':'+String(l%60).padStart(2,'0')}))+'</p><button class="btn dark sm" data-a="leave" style="margin-top:8px">✔ '+t('fin')+'</button>'}
  else if(qpos()>=0){k='q'+qpos();h='<h2>'+t('wait',{n:qpos()+1})+'</h2><p class="mut" style="margin:6px 0 10px">'+t('waitd')+'</p><button class="btn ghost sm" data-a="leave">'+t('cancel')+'</button>'}
- else{k='j';h='<h2>'+t('hello')+'</h2><input id="nick" maxlength="8" placeholder="'+t('nick')+'" value="'+esc(nick)+'"><button class="btn" data-a="join">'+t('start')+'</button>'}
+ else{k='j';h='<h2>'+t('hello')+'</h2><p class="mut" style="margin-top:8px">'+t('pick')+'</p><div id="chs">'+Array.from({length:12},(_,i)=>'<img src="chars/c'+i+'.png" data-a="ch" data-i="'+i+'" class="'+(i===myCh?'on':'')+'" alt="">').join('')+'</div><input id="nick" maxlength="8" placeholder="'+t('nick')+'" value="'+esc(nick)+'"><button class="btn" data-a="join">'+t('start')+'</button>'}
  k+=UI;if(k!==stKey){if(!(tick&&k[0]==='j')){stKey=k;$('st').innerHTML=h}}
  $('pad').classList.toggle('off',!mine());
  let nb=$('nearBox'),L=mine()&&tv.near?S.filter(s=>s.b===tv.near):[];
@@ -249,7 +252,7 @@ async function makePng(s){busy(t('making'));await new Promise(r=>setTimeout(r,30
  if(p){let sc=Math.max(w/p.width,phH/p.height),sw=w/sc,sh=phH/sc;c.drawImage(p,(p.width-sw)/2,(p.height-sh)/2,sw,sh,0,0,w,phH)}
  c.fillStyle='#16181d';rr(c,24,24,236,40,20);c.fill();c.fillStyle='#ff7a1a';c.font='900 18px '+FONT;c.textBaseline='middle';c.textAlign='left';c.fillText('EIGHT SEONGSU WALK',42,45);
  let y=phH+52;c.fillStyle='#16181d';c.font='900 40px '+FONT;let tt=nm(s);while(c.measureText(tt).width>w-64&&tt.length>4)tt=tt.slice(0,-2)+'…';c.fillText(tt,32,y);
- y+=44;c.fillStyle='#8a8578';c.font='700 22px '+FONT;c.fillText(cat(s.c)+(s.fl?' · '+t('fl',{f:s.fl}):'')+(s.L&&!isHome?'   🚶 '+mins(s)+(UI==='ko'?'분 · ':' min · ')+meters(s)+'m':''),32,y);
+ y+=44;c.fillStyle='#8a8578';c.font='700 22px '+FONT;c.fillText(cat(s.c)+(s.fl?' · '+t('fl',{f:s.fl}):'')+(s.L&&!isHome?'   🚶 '+mins(s)+t('minu')+meters(s)+'m':''),32,y);
  let d=ds(s);if(d){y+=40;c.fillStyle='#333';c.font='500 22px '+FONT;let ln='',n=0;for(let ch of d){if(c.measureText(ln+ch).width>w-64){c.fillText(ln,32,y);y+=32;ln='';if(++n>=2){ln='';break}}ln+=ch}if(ln)c.fillText(ln,32,y)}
  y+=30;if(!isHome&&h-y-24>160)drawMap(c,m,s,24,y,w-48,h-y-24,1,0);
  cv.toBlob(b=>{busy();result(b,'eight-seongsu-'+s.id.replace(/[^\w]/g,'_')+'.png')},'image/png')}
@@ -279,18 +282,19 @@ function gifEncode(frames,w,h,delays){let hist=new Uint32Array(32768),n=w*h;
  o.push(0x3B);return new Uint8Array(o)}
 /* ---------- 공통 ---------- */
 function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));refresh()}
-function refresh(){$('prog').textContent='🏁 '+count()+'/'+C.need;$('n1').textContent=t('pad');$('n2').textContent=t('list');$('n3').textContent=t('tour');$('bHome').textContent=t('home');$('lg').textContent=UI==='ko'?'EN':'한국어';document.documentElement.lang=UI==='ko'?'ko':'en';
+function refresh(){$('prog').textContent='🏁 '+count()+'/'+C.need;$('n1').textContent=t('pad');$('n2').textContent=t('list');$('n3').textContent=t('tour');$('bHome').textContent=t('home');$('lg').value=UI;document.documentElement.lang={ko:'ko',en:'en',ja:'ja',zh:'zh-CN',tw:'zh-TW',hk:'zh-HK'}[UI];
  rPad();if(view==='list')rList();if(view==='tour')rTour();if($('sheet').classList.contains('on')&&cur)open(cur.id)}
 let pinCb=null;function askPin(cb){pinCb=cb;$('pinT').textContent=t('pinT');$('pinD').textContent=t('pinD');$('pinOk').textContent=t('ok');$('pinNo').textContent=t('close');$('pinV').value='';$('pin').classList.add('on');setTimeout(()=>$('pinV').focus(),50)}
 $('pinOk').onclick=()=>{if($('pinV').value===String(C.staffPin)){$('pin').classList.remove('on');pinCb&&pinCb()}else{toast(t('pinBad'));$('pinV').value=''}};$('pinNo').onclick=()=>$('pin').classList.remove('on');
 document.addEventListener('click',e=>{let b=e.target.closest('[data-a],[data-v]');if(!b)return;if(b.dataset.v){show(b.dataset.v);return}let a=b.dataset.a,id=b.dataset.s;
  if(a==='star'){e.stopPropagation();toggle(id)}else if(a==='open')open(id);else if(a==='filt'){filt=b.dataset.k;rList()}
- else if(a==='join')join();else if(a==='leave')leave();else if(a==='home')send({t:'home'});else if(a==='zin')send({t:'z',d:1});else if(a==='zout')send({t:'z',d:-1})
+ else if(a==='ch'){myCh=+b.dataset.i;LS.set('ew_ch',myCh);document.querySelectorAll('#chs img').forEach(x=>x.classList.toggle('on',+x.dataset.i===myCh))}else if(a==='spd+')send({t:'sp',d:1});else if(a==='spd-')send({t:'sp',d:-1});else if(a==='join')join();else if(a==='leave')leave();else if(a==='home')send({t:'home'});else if(a==='zin')send({t:'z',d:1});else if(a==='zout')send({t:'z',d:-1})
  else if(a==='nav'&&cur){send({t:'nav',b:cur.b});toast(t('navOk'));$('sheet').classList.remove('on');show('pad')}
  else if(a==='png'&&cur)makePng(cur);else if(a==='gif'&&cur)makeGif(cur);else if(a==='chk')check(id);
  else if(a==='staff')askPin(()=>{let n=count(),g=giftFor(n);redeem={ts:Date.now(),n,gift:g?g.name:''};LS.set('ew_redeem',redeem);vib(200);refresh()})});
 $('shX').onclick=()=>$('sheet').classList.remove('on');$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').classList.remove('on')});
-$('lg').onclick=()=>{UI=UI==='ko'?'en':'ko';LS.set('ew_ui',UI);stKey='';refresh()};
+$('lg').onchange=()=>{UI=$('lg').value;LS.set('ew_ui',UI);stKey='';refresh()};
+{let hold=null;const rv=(r,v)=>send({t:'rv',r,v});document.addEventListener('pointerdown',e=>{let b=e.target.closest('[data-rv]');if(!b||!mine())return;e.preventDefault();let[r,v]=b.dataset.rv.split(',').map(Number);rv(r,v);clearInterval(hold);hold=setInterval(()=>rv(r,v),250)});['pointerup','pointercancel'].forEach(k=>addEventListener(k,()=>{if(hold){clearInterval(hold);hold=null;rv(0,0)}}))}
 if(qs.get('v'))view=qs.get('v');show(view);
 window.__play={makeGif,makePng,check,open,toggle,S,state:()=>({tv,mine:mine(),q:qpos(),scr,stamps,count:count()}),blob:()=>resBlob,ll};
 })();
