@@ -539,6 +539,8 @@ function pasteVOpen(){let ov=document.getElementById('pvOv');if(ov)ov.remove();o
     let last=null,nN=0,nU=0;L.forEach(o=>{let v=pvFind(o);if(v){nU++;Object.keys(o).forEach(k=>{if(k[0]!=='_'&&k!=='name'&&!String(v[k]||'').trim())v[k]=o[k]})}else{nN++;v={id:uid(),name:'',ceo:'',bizno:'',addr:'',manager:'',phone:'',email:'',account:'',memo:''};Object.keys(o).forEach(k=>{if(k[0]!=='_')v[k]=o[k]});D.vendors.push(v)}last=v});
     S.vid=last.id;save();ov.remove();render();toast((nN?'새 업체 '+nN+'곳 등록':'')+(nN&&nU?' · ':'')+(nU?'기존 '+nU+'곳 빈칸 채움':''))};
   ta.focus();try{navigator.clipboard.readText().then(t=>{if(!ta.value&&/\[EIGHT 업체\]/.test(t)){ta.value=t;upd()}},()=>{})}catch(e){}}
+const vEmpty=v=>['name','ceo','bizno','addr','manager','phone','email','account','memo'].every(k=>!String(v[k]||'').trim())&&!D.contracts.some(c=>c.vendorId===v.id);
+function vPurge(keep){const n=D.vendors.length;D.vendors=D.vendors.filter(v=>v.id===keep||!vEmpty(v));if(D.vendors.length!==n){if(S.vid&&!D.vendors.some(v=>v.id===S.vid))S.vid=null;save()}}
 function vVendors(){const v=D.vendors.find(x=>x.id===S.vid);
   const rows=D.vendors.map(x=>'<tr class="row" data-a="pickV" data-id="'+x.id+'"><td><b>'+esc(x.name||'(이름 없음)')+'</b></td><td>'+esc(x.ceo||'')+'</td><td>'+esc(x.bizno||'')+'</td><td>'+esc([x.manager,x.phone].filter(Boolean).join(' · '))+'</td><td>'+D.contracts.filter(c=>c.vendorId===x.id).length+'</td></tr>').join('');
   const form=v?'<div class="card"><h2><span class="dot"></span>업체 정보</h2><div class="grid">'+fld('상호',inp('v.name',v.name))+fld('대표자',inp('v.ceo',v.ceo))+fld('사업자등록번호',inp('v.bizno',v.bizno))+fld('주소',inp('v.addr',v.addr))+
@@ -567,7 +569,7 @@ function vData(){const first=!D.parties.length;
 /* ================= 이벤트 ================= */
 app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;const c=D.contracts.find(x=>x.id===S.cid);
   if(el.tagName==='A')e.preventDefault();
-  if(a==='nav'){S.view=el.dataset.v;S.cid=null;render()}
+  if(a==='nav'){vPurge();S.view=el.dataset.v;S.cid=null;render()}
   else if(a==='logout'){authMode='in';FB.au.signOut(FB.auth)}
   else if(a==='addUser'){addUser()}
   else if(a==='delUser'){delUser(el.dataset.e)}
@@ -584,8 +586,8 @@ app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)re
   else if(a==='printFilled'){if(!c.vendorId&&!confirm('업체를 고르지 않았습니다. 업체 칸이 빈 채로 출력할까요?'))return;printDoc(c,{seal:S.seal})}
   else if(a==='printBlank'){printDoc(c,{blank:true})}
   else if(a==='pasteV'){pasteVOpen()}
-  else if(a==='addV'){const v={id:uid(),name:'',ceo:'',bizno:'',addr:'',manager:'',phone:'',email:'',account:'',memo:''};D.vendors.push(v);S.vid=v.id;save();render();document.querySelector('[data-f="v.name"]').focus()}
-  else if(a==='pickV'){S.vid=el.dataset.id;render();window.scrollTo(0,0)}
+  else if(a==='addV'){const ex=D.vendors.find(x=>vEmpty(x));if(ex){vPurge(ex.id);S.vid=ex.id;render();document.querySelector('[data-f="v.name"]').focus();return}const v={id:uid(),name:'',ceo:'',bizno:'',addr:'',manager:'',phone:'',email:'',account:'',memo:''};D.vendors.push(v);S.vid=v.id;save();render();document.querySelector('[data-f="v.name"]').focus()}
+  else if(a==='pickV'){S.vid=el.dataset.id;vPurge(S.vid);render();window.scrollTo(0,0)}
   else if(a==='delV'){const n=D.contracts.filter(x=>x.vendorId===S.vid).length;if(confirm(n?'이 업체로 작성한 계약서가 '+n+'건 있습니다. 업체만 삭제하고 계약서는 남길까요?':'이 업체를 삭제할까요?')){D.vendors=D.vendors.filter(x=>x.id!==S.vid);S.vid=null;save();render()}}
   else if(a==='addP'){D.parties.push({id:uid(),name:'',role:'',ceo:'',bizno:'',addr:'',contact:'',account:'',seal:''});save();render()}
   else if(a==='delP'){const p=D.parties[Number(el.dataset.i)];if(D.contracts.some(x=>x.partyId===p.id)){toast('이 당사자로 작성한 계약서가 있어 삭제할 수 없습니다.');return}
