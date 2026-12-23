@@ -368,7 +368,7 @@ const TPL={
    defaults:Object.assign({},d.defaults,{rate:60,size:'1,200 × 400 × 1,800mm 진열장 1대',initQty:'진열장 1대에 맞춰 협의',fee:1500000}),
    intro:tx(d.intro),summary:v=>back(tx(d.summary(sv(v))),v),articles:(v,o)=>back(tx(d.articles(sv(v),o)),v)};
   const r=TPL.rental;delete TPL.rental;TPL.rental=r;})();
-TPL.popup={attach:true,noSku:true,feeKey:'이용료',startLabel:'이용 시작일',partyDefault:'eight-labs',name:'1층 단독 팝업 공간 A34 (4주 500만 원)',tag:'단독 팝업 A34',title:n=>n+' 단독 팝업 공간 이용 계약서',sub:'에이트성수스퀘어 1층 A34 · 단독 진열 · 팝업',eyebrow:'POP-UP SPACE AGREEMENT',
+TPL.popup={attach:true,noSku:true,feeKey:'이용료',startLabel:'이용 시작일',partyDefault:'eight-square',name:'1층 단독 팝업 공간 A34 (4주 500만 원)',tag:'단독 팝업 A34',title:n=>n+' 단독 팝업 공간 이용 계약서',sub:'에이트성수스퀘어 1층 A34 · 단독 진열 · 팝업',eyebrow:'POP-UP SPACE AGREEMENT',
   roles:{our:'공간 운영',vendor:'이용 브랜드'},wide:['space','brand','opHours','bank'],
   labels:{fee:'이용료(계약 기간당, 원, VAT 별도)',renewPayDays:'연장 이용료 결제 기한(만료 전, 일)',space:'이용 공간',brand:'팝업 브랜드 · 품목 (예: OO 스킨케어 라인)',opHours:'운영 시간',setupTime:'반입·설치 시작 시각(시작일)',closeTime:'철수 완료 시각(종료일)',keepDays:'미회수 물품 보관 기간(일)'},
   defaults:{weeks:4,fee:5000000,renewPayDays:7,space:'에이트성수스퀘어 1층 A34 단독 팝업 공간, 약 10평(전면 계단 포함)',brand:'',opHours:'매장 운영 시간에 따름',setupTime:'오전 10시',closeTime:'20시',keepDays:7,cureDays:7,nda:1,bank:''},
