@@ -1648,7 +1648,7 @@ function bModal(b,isNew){
     ${F('manager','담당자')}${F('contact','연락처 (전화·이메일)','text','w2')}${F('insta','인스타 계정')}
     ${F('site','홈페이지·스토어')}${F('purpose','입점 목적','select','',['','판매','레퍼런스','둘 다'])}${F('target','타깃','select','',['','국내','해외','둘 다'])}${F('source','유입 경로','select','',['','스레드','소개','직접 문의','기타'])}</div></div>
   <div class="sec">계약·정산</div><div class="fg">${F('company','회사명·사업자명','text','w2')}${F('pkg','패키지','select','',['',...B.packages])}${F('fee','계약 금액')}${F('contractDate','계약일','date')}${F('paidDate','입금일','date')}
-    <label class="f" style="flex-direction:row;align-items:center;gap:8px;margin-top:18px"><input type="checkbox" id="b_paid" ${b.paid?'checked':''}> 입금 완료</label>${F('invoice','세금계산서·정산 메모','text','w2')}</div>
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px;margin-top:18px"><input type="checkbox" id="b_paid" ${b.paid?'checked':''}> 입금 완료</label>${F('invoice','세금계산서·정산 메모','text','w2')}</div>${bVdocs(b,isNew)}
   <div class="sec">참여 기간·매대 (견적·계약)</div>${bQuotes(b,isNew)}
   <div class="sec">매대별 콘텐츠 연결 (QR·영상)</div>${bMapEditor(b)}
   <div class="sec">입고 제품 (SKU)</div>${rows('skus',[['name','제품명'],['qty','수량','number'],['price','판매가'],['note','메모']])}
@@ -1881,6 +1881,13 @@ function cSug(v){const box=document.getElementById('c_sug');if(!box)return;const
   const self=box.dataset.self,M=BR().cos.filter(x=>x.id!==self&&x.name&&(cKey(x.name).includes(k)||k.includes(cKey(x.name))||(x.company&&cKey(x.company).includes(k)))).slice(0,6);
   box.innerHTML=M.length?`<div class="muted" style="font-size:12px;font-weight:700;color:#b45309">이미 등록된 업체 ${M.length}곳 — 누르면 그 업체로 열어요</div>`+M.map(x=>`<div class="ci" data-a="cOpen" data-id="${x.id}"><b>${esc(x.name)}</b><span class="muted">${esc([x.company,x.cat,x.manager,x.status||'미접촉'].filter(Boolean).join(' · '))}</span>${cKey(x.name)===k?'<span style="margin-left:auto;font-weight:800;color:#d92d20">같은 이름</span>':''}</div>`).join(''):''}
 /* 진행 보드 브랜드 ↔ 업체 DB 연결 */
+function bVdocs(b,isNew){if(!window.NX_FB||isNew)return '';const c=bcFind(b);
+  if(!c)return '<div class="muted" style="margin:6px 0 4px;font-size:13px">업체 DB와 연결되면 계약서의 사업자등록증·통장사본·계산서 이메일이 여기에 보여요.</div>';
+  const th=(k,t)=>{const L=(c[k]||[]);return '<div style="flex:1;min-width:200px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fffdf8"><div style="font-weight:800;font-size:13px;margin-bottom:6px">'+t+(L.length?' <span class="muted">'+L.length+'장</span>':'')+'</div>'+
+    (L.length?'<div style="display:flex;gap:8px;flex-wrap:wrap">'+L.map(id=>'<img data-ctf="'+esc(id)+'" onclick="nxCtView(this.dataset.ctf)" alt="" style="width:72px;height:96px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:6px;background:#f4f1ec;cursor:zoom-in">').join('')+'</div>':'<div class="muted" style="font-size:12px">아직 없어요</div>')+'</div>'};
+  return '<div style="margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbf8f0"><div class="row" style="align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1">업체 서류 <span class="muted" style="font-weight:600;font-size:12px">· 계약서 "업체"와 같은 정보</span></b><button class="btn sm" type="button" onclick="nxOpenVendor(\''+esc(c.id)+'\')">계약서에서 열기</button></div>'+
+    '<div style="font-size:13px;margin-bottom:8px"><span class="muted">세금계산서 이메일</span> <b>'+(c.taxEmail?esc(c.taxEmail):'<span class="muted" style="font-weight:600">없음</span>')+'</b>'+(c.email&&c.email!==c.taxEmail?' <span class="muted">· 담당자 '+esc(c.email)+'</span>':'')+(c.bizno?' <span class="muted">· 사업자번호 '+esc(c.bizno)+'</span>':'')+'</div>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">'+th('docBiz','사업자등록증')+th('docBank','통장사본')+'</div></div>'}
 function bcFind(b){const C=BR().cos||[];return C.find(c=>b.coId&&c.id===b.coId)||C.find(c=>c.brandId&&c.brandId===b.id)||C.find(c=>cKey(c.name)&&cKey(c.name)===cKey(b.name))}
 function bcSplit(s){const t=String(s||'').split(/\s*[\/,]\s*|\s{2,}/).map(x=>x.trim()).filter(Boolean);return {email:t.filter(x=>/@/.test(x)).join(', '),phone:t.filter(x=>!/@/.test(x)).join(', ')}}
 function bcToCo(b){const B=BR();if(!Array.isArray(B.cos))B.cos=[];let c=bcFind(b);const now=nowISO(),ct=bcSplit(b.contact);
@@ -2932,6 +2939,15 @@ return{render(el){S.el=el;paint();if(!S.booted){S.booted=true;loadHandle().then(
     async set(body){await FB.fs.setDoc(r(),Object.assign({j:JSON.stringify(body)},meta()))},
     onSnapshot(cb,ecb){return FB.fs.onSnapshot(r(),{includeMetadataChanges:true},s=>cb(wrapDoc(c,s)),err(ecb||(()=>{})))}}}
 
+  /* 계약서 쪽 서류 이미지(ct_files) — img[data-ctf] 를 찾아 채움 */
+  const CTF={};
+  function ctFill(){if(!FB)return;document.querySelectorAll('img[data-ctf]:not([data-done])').forEach(im=>{const id=im.dataset.ctf;im.dataset.done='1';
+    if(CTF[id]){im.src=CTF[id];return}FB.fs.getDoc(FB.fs.doc(FB.db,'ct_files',id)).then(s=>{if(s.exists()){CTF[id]=s.data().d;document.querySelectorAll('img[data-ctf="'+id+'"]').forEach(x=>x.src=CTF[id])}}).catch(()=>{})})}
+  new MutationObserver(()=>ctFill()).observe(document.documentElement,{childList:true,subtree:true});
+  window.nxCtView=function(id){const u=CTF[id];if(!u)return;const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:400;display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out';ov.innerHTML='<img src="'+u+'" style="max-width:100%;max-height:100%;background:#fff;border-radius:6px">';ov.onclick=()=>ov.remove();document.body.appendChild(ov)};
+  window.nxOpenVendor=function(id){try{const P=window.parent;if(P===window)return;const fr=[...P.document.querySelectorAll('iframe')].find(f=>f.title==='contract');P.location.hash='#contract';
+    const go=()=>{try{const w=(P.document.querySelector('iframe[title="contract"]')||{}).contentWindow;if(w&&w.eval&&w.eval("typeof S!=='undefined'&&typeof D!=='undefined'&&D.vendors.length>0")){w.eval("S.view='vendors';S.vid="+JSON.stringify(id)+";S.vnew=null;S.vd=null;render()");return true}}catch(e){}return false};
+    let n=0;const t=setInterval(()=>{if(go()||++n>40)clearInterval(t)},500)}catch(e){}};
   /* 사진 (미팅 기록): nx_files/{id} 에 줄인 JPEG를 넣고, 화면에는 불러온 것을 씁니다 */
   const IMG={},IMGW={};
   window.nxImg=function(g){const id=g.id;if(!/^nxf_/.test(id))return '/_blob/'+id;if(IMG[id])return IMG[id];
