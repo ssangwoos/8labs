@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
-<title>전자가격표 전송 · 에이트</title><link rel="stylesheet" href="ez.css?v=1">
+<title>전자가격표 전송 · 에이트</title><link rel="stylesheet" href="ez.css?v=2">
 <style>
 body{font-size:16px}#app{padding-bottom:40px}
 .top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:12px 14px}
@@ -25,23 +25,25 @@ body{font-size:16px}#app{padding-bottom:40px}
 </style></head><body>
 <div id="gate"></div>
 <div id="app" hidden><div class="top"><div class="l"><b>가격표 전송</b><span class="muted" id="who" style="color:#b9bfc7"></span><button id="out">로그아웃</button></div><div class="sr"><input id="q" type="search" placeholder="상품명 또는 바코드" aria-label="상품 검색" enterkeyhint="search"><button id="scan">스캔</button></div></div>
-<div id="warn"></div><div class="tabs"><button data-t="all" class="on">상품</button><button data-t="old">교체할 것 <span id="n"></span></button></div><label class="sw"><span><b>연속 교체</b><br><span class="muted">켜면 연결된 기기를 대기만 해도 최신 가격으로 바뀝니다</span></span><input type="checkbox" id="auto"></label><div id="list"></div></div>
+<div id="warn"></div><div class="tabs"><button data-t="all" class="on">상품</button><button data-t="old">교체할 것 <span id="n"></span></button></div><label class="sw"><span><b>연속 교체</b><br><span class="muted">켜면 연결된 기기를 대기만 해도 최신 가격으로 바뀝니다</span></span><input type="checkbox" id="auto"></label><button id="p8" class="it" style="justify-content:center;font-weight:700">8pharmacy 상품 불러오기</button><div id="list"></div></div>
 <div id="det" class="full" hidden></div><div id="cam" class="full" hidden></div><div id="wait" class="full" hidden role="status"></div>
-<script src="ez.js?v=1"></script>
+<script src="qrcode.js"></script><script src="ez.js?v=2"></script>
 <script>
 const {S,A,esc,won,num,paint,toast}=EZ,$=s=>document.querySelector(s),APP=window.EZApp||null;
 let tab='all',cur='',pend=null,writing=null,by=new Map(),fontOK=false,tick=0,edits=null;
 EZ.fonts().then(()=>{fontOK=true;pv()});
 EZ.gate($('#gate'),$('#app'),'로그인 없이 시험 전송하기');
-S.on(w=>{by=S.tagsBy();$('#who').textContent=S.mode==='local'?'시험 모드':'';$('#out').textContent=S.mode==='local'?'로그인':'로그아웃';list();if(cur&&!edits&&!$('#det').hidden)detail(cur)});
+S.on(w=>{by=S.tagsBy();$('#p8').hidden=!S.canEdit();$('#who').textContent=S.mode==='local'?'시험 모드':'';$('#out').textContent=S.mode==='local'?'로그인':'로그아웃';list();if(cur&&!edits&&!$('#det').hidden)detail(cur)});
 $('#out').onclick=()=>{if(S.mode==='local')location.reload();else A.out()};
 $('#q').oninput=()=>list();$('#q').onkeydown=e=>{if(e.key==='Enter'){const p=byCode($('#q').value.trim());if(p){e.target.blur();detail(p.c)}}};
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));list()};
+$('#p8').onclick=async()=>{const b=$('#p8');b.disabled=true;try{const x=await S.pull8(n=>b.textContent=won(n)+'개 읽는 중');toast(`상품 ${won(x.total)}개 · 새 상품 ${won(x.nw)} · 바뀐 상품 ${won(x.ch)}`)}catch(e){console.error(e);toast('불러오지 못했어요. 인터넷을 확인해 주세요')}b.textContent='8pharmacy 상품 불러오기';b.disabled=false};
 $('#list').onclick=e=>{const b=e.target.closest('[data-c]');if(b)detail(b.dataset.c)};
 function warn(){const w=$('#warn');if(!APP){w.innerHTML='<div class="warn"><span>전송하려면 안드로이드 앱이 필요합니다.</span><a href="eight-pricetag.apk" download>앱 받기</a></div>';return}
  const n=APP.nfcState();w.innerHTML=n==='on'?'':n==='off'?'<div class="warn"><span>폰의 NFC가 꺼져 있습니다.</span><button id="nf">NFC 켜기</button></div>':'<div class="warn"><span>이 폰은 NFC를 지원하지 않습니다.</span></div>';if($('#nf'))$('#nf').onclick=()=>APP.openNfcSettings()}
 warn();window.ezResume=warn;
-const byCode=c=>S.products.get(c)||[...S.products.values()].find(p=>p.b&&p.b===c);
+const byCode=c=>{const m=/8pharmacy\.kr\/.*[?&]id=([\w-]+)/.exec(c);return find(m?m[1]:c)};
+const find=c=>S.products.get(c)||[...S.products.values()].find(p=>p.b&&p.b===c);
 function list(){const s=$('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);let old=0;const O=new Set();for(const t of S.tags.values())if(S.tagState(t)==='old'){old++;O.add(t.c)}
  $('#n').innerHTML=old?'<span class="chip old">'+old+'</span>':'';let a=[];for(const p of S.products.values()){if(tab==='old'&&!O.has(p.c))continue;if(s.length&&!s.every(x=>(p.n+' '+p.c+' '+p.b+' '+p.e).toLowerCase().includes(x)))continue;a.push(p)}
  a.sort((x,y)=>x.n.localeCompare(y.n,'ko'));const tot=a.length;a=a.slice(0,60);

@@ -6,7 +6,7 @@ const CFG={apiKey:"AIzaSyD1LHBaYbxaHfZTOQwZrYqDoNNcJkq-Z_8",authDomain:"promptma
 const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
 const OWNER='8_beauty@naver.com';
 const PS=32,TS=16;                         // 상품/기기를 나눠 담는 문서 수 (1만 개도 32번만 읽음)
-const DEFCFG={store:'EIGHT PHARMACY',barcode:true,en:true,spec:true,nameSize:1,mirror:false,rot180:false,method:'raw'};
+const DEFCFG={store:'EIGHT PHARMACY',barcode:true,qr:true,en:true,spec:true,nameSize:1,mirror:false,rot180:false,method:'raw'};
 
 /* ───────── 도구 ───────── */
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -21,7 +21,7 @@ const okCode=c=>{c=String(c==null?'':c).trim();return c&&c.length<=80&&!/^__.*__
 const TPL={auto:'자동',basic:'기본',sale:'할인',event:'행사',big:'큰 가격'};
 function tplOf(p){if(p.t&&p.t!=='auto'&&TPL[p.t])return p.t;if(p.m)return 'event';if(+p.o>+p.p&&p.p!=='')return 'sale';return 'basic'}
 function hashOf(p,cfg){const c=Object.assign({},DEFCFG,cfg);
-  return fnv(JSON.stringify([p.n,c.en?p.e:'',c.spec?p.s:'',p.o,p.p,p.m,p.x,tplOf(p),c.barcode?(p.b||p.c):'',c.store,c.nameSize])).toString(36)}
+  return fnv(JSON.stringify([p.n,c.en?p.e:'',c.spec?p.s:'',p.o,p.p,p.m,p.x,tplOf(p),c.barcode?(p.b||p.c):'',c.store,c.nameSize,c.qr?p.q:''])).toString(36)}
 
 /* 0 검정 1 흰색 2 노랑 3 빨강 — 글자 가장자리가 번지지 않게 색별로 따로 찍는다 */
 const PAL=[[24,24,26],[250,250,246],[246,200,20],[200,28,28]];
@@ -57,6 +57,8 @@ function ean13(s){if(!/^\d{13}$/.test(s))return null;let k=0;for(let i=0;i<12;i+
   const R=x=>L[x].replace(/./g,c=>c==='1'?'0':'1'),G=x=>R(x).split('').reverse().join('');let b='101';
   for(let i=1;i<7;i++)b+=PAR[+s[0]][i-1]==='L'?L[+s[i]]:G(+s[i]);b+='01010';for(let i=7;i<13;i++)b+=R(+s[i]);return b+'101'}
 
+const QURL='https://8pharmacy.kr/product.html?id=';
+function qrOf(id){if(!id||!window.qrcode)return null;const q=qrcode(0,'L');q.addData(QURL+id);q.make();return q}
 function draw(p,cfg,W,H){
   cfg=Object.assign({},DEFCFG,cfg);const P=Panel(W,H),k=Math.max(.42,H/300),m=Math.round(16*Math.max(.6,k)),t=tplOf(p),iw=W-m*2;
   const R=v=>Math.round(v);let top=m;
@@ -67,17 +69,21 @@ function draw(p,cfg,W,H){
   if(band){const bh=R(52*k),bs=fit(P,band,R(32*k),iw,800,10);P.rect(0,0,W,bh,bc);P.text(band,m,R(bh/2+bs*.36),bs,tc);
     if(t==='event'&&off>0){const o=off+'%';if(P.width(band,bs)+P.width(o,bs)+20<iw)P.text(o,W-m,R(bh/2+bs*.36),bs,3,{al:'right'})}
     top=bh+R(12*k)}
+  /* QR — 왼쪽 아래. 나머지 아래쪽 내용은 그 오른쪽에 놓는다 */
+  let bot=H-m,x0=m,qtop=bot;const Q=cfg.qr?qrOf(p.q):null;
+  if(Q){const n=Q.getModuleCount(),u=H>=260?3:2,z=n*u;qtop=bot-z;for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(Q.isDark(j,i))P.rect(m+i*u,qtop+j*u,u,u,0);x0=m+z+R(18*k)}
+  const cw=W-m-x0;
   /* 아래 줄: 바코드 · 매장명 */
-  const code=String(p.b||p.c||''),bars=cfg.barcode&&H>=200?ean13(code):null;let bot=H-m;
+  const code=String(p.b||(Q?'':p.c)||''),bars=cfg.barcode&&H>=200?ean13(code):null,mw=cw>=360?2:1;
   if(bars||cfg.store||(cfg.barcode&&code)){
     const fs=Math.max(10,R(13*k)),fh=bars?R(38*k):fs;
-    P.rect(m,bot-fh-R(9*k),iw,Math.max(1,R(1.4*k)),0);
-    if(bars){const mw=W>=380?2:1;for(let i=0;i<95;i++)if(bars[i]==='1')P.rect(m+i*mw,bot-fh,mw,fh-fs,0);P.text(code,m,bot,fs,0,{wt:600})}
-    else if(cfg.barcode&&code)P.text(clip(P,code,fs,iw*.55,600),m,bot,fs,0,{wt:600});
-    if(cfg.store)P.text(clip(P,cfg.store,fs,iw*.42,800),W-m,bot,fs,0,{al:'right'});
+    P.rect(x0,bot-fh-R(9*k),cw,Math.max(1,R(1.4*k)),0);
+    if(bars){for(let i=0;i<95;i++)if(bars[i]==='1')P.rect(x0+i*mw,bot-fh,mw,fh-fs,0);P.text(code,x0,bot,fs,0,{wt:600})}
+    else if(cfg.barcode&&code)P.text(clip(P,code,fs,cw*.5,600),x0,bot,fs,0,{wt:600});
+    if(cfg.store)P.text(clip(P,cfg.store,fs,cw*(code&&cfg.barcode?.46:1),800),W-m,bot,fs,0,{al:'right'});
     bot-=fh+R(18*k)}
   /* 안내 문구 */
-  if(p.x){const s=Math.max(11,R(17*k));P.text(clip(P,p.x,s,iw,600),m,bot,s,0,{wt:600});bot-=R(s*1.45)}
+  if(p.x){const s=Math.max(11,R(17*k));P.text(clip(P,p.x,s,cw,600),x0,bot,s,0,{wt:600});bot-=R(s*1.45)}
   /* 가격 — 상품명이 읽힐 자리를 먼저 남기고 남는 만큼 크게 */
   const subs=[];if(cfg.en&&p.e)subs.push(p.e);if(cfg.spec&&p.s)subs.push(p.s);
   const ss=Math.max(11,R(18*k)),sub=subs.join('  ·  '),name=p.n||'(이름 없음)';
@@ -85,13 +91,14 @@ function draw(p,cfg,W,H){
   if(p.p!==''&&p.p!=null){const pt=won(p.p),ot=off>0?won(p.o)+'원':'',os=Math.max(12,R(23*k)),ow=ot?P.width(ot,os,600):0;
     const mn=Math.max(13,R(27*k)),nh=Math.min(2,wrap(P,name,mn,iw).length)*mn*1.18+(sub?ss*1.35:0)+8*k;
     let ps=R((t==='big'?122:92)*k),ws,u,pw,side;
-    for(;;ps--){ws=Math.max(11,R(ps*.33));u=P.width('원',ws)+5*k;pw=P.width(pt,ps)+u;side=!ot||pw+ow+14*k<iw;
-      if((pw<=iw&&bot-top-ps*.94-(side?0:os*1.15)>=nh)||ps<=R(40*k))break}
-    while(pw>iw&&ps>14){ps--;pw=P.width(pt,ps)+u}
+    for(;;ps--){ws=Math.max(11,R(ps*.33));u=P.width('원',ws)+5*k;pw=P.width(pt,ps)+u;side=!ot||pw+ow+14*k<cw;
+      if((pw<=cw&&Math.min(bot-ps*.94-(side?0:os*1.15),Q?qtop:1e4)-top>=Math.min(nh,(Q?qtop:1e4)-top))||ps<=R(40*k))break}
+    while(pw>cw&&ps>14){ps--;pw=P.width(pt,ps)+u}
     const by=bot-R(ps*(pt.includes(',')?.19:.04));
     P.text('원',W-m,by,ws,pc,{al:'right'});P.text(pt,W-m-u,by,ps,pc,{al:'right'});bot=by-R(ps*.75);
-    if(ot){let ox=m,oy=by;if(!side){ox=W-m-ow;oy=bot-R(os*.25);bot=oy-R(os*.8)}
+    if(ot){let ox=x0,oy=by;if(!side){ox=W-m-ow;oy=bot-R(os*.25);bot=oy-R(os*.8)}
       P.text(ot,ox,oy,os,0,{wt:600});P.rect(ox-2,oy-R(os*.38),ow+4,Math.max(1,R(2*k)),0)}}
+  if(Q)bot=Math.min(bot,qtop);
   /* 이름 */
   let room=bot-R(8*k)-top-(sub?ss*1.35:0);
   let ns=R([28,36,44][cfg.nameSize==null?1:cfg.nameSize]*k),lines;
@@ -141,7 +148,7 @@ let F=null,un=[];
 const SAMPLE=[{c:'8801234567893',n:'에이트 비타민C 1000',e:'Vitamin C 1000',s:'60정',o:25000,p:19800,m:'',x:'하루 1정, 식후 섭취',t:'auto'},
  {c:'SAMPLE-2',n:'시카 리페어 크림',e:'Cica Repair Cream',s:'50ml',o:'',p:28000,m:'1+1 행사',x:'',t:'auto'},
  {c:'SAMPLE-3',n:'멀티 밴드 혼합형',e:'Bandage Mix',s:'30매',o:'',p:3500,m:'',x:'',t:'auto'}];
-function clean(p){const s=(v,n)=>String(v==null?'':v).trim().slice(0,n);return{c:okCode(p.c),b:s(p.b,40),n:s(p.n,120),e:s(p.e,120),s:s(p.s,60),o:num(p.o),p:num(p.p),m:s(p.m,40),x:s(p.x,80),t:TPL[p.t]?p.t:'auto',g:s(p.g,40)}}
+function clean(p){const s=(v,n)=>String(v==null?'':v).trim().slice(0,n);return{c:okCode(p.c),b:s(p.b,40),n:s(p.n,120),e:s(p.e,120),s:s(p.s,60),o:num(p.o),p:num(p.p),m:s(p.m,40),x:s(p.x,80),t:TPL[p.t]?p.t:'auto',g:s(p.g,40),q:/^[\w-]{1,40}$/.test(p.q||'')?p.q:''}}
 function slim(p){const o={};for(const k in p)if(k!=='c'&&p[k]!==''&&!(k==='t'&&p[k]==='auto'))o[k]=p[k];return JSON.stringify(o)}
 function fat(c,j){try{return clean(Object.assign(JSON.parse(j),{c}))}catch(e){return null}}
 const sid=(k,n)=>'s'+String(fnv(k)%n).padStart(2,'0');
@@ -183,6 +190,17 @@ S.delTag=async id=>{if(S.mode==='local'){S.tags.delete(id);saveLocal();S.emit('t
 S.saveCfg=async c=>{S.cfg=Object.assign({},DEFCFG,c);if(S.mode==='local'){saveLocal();S.emit('cfg');return}await F.f.setDoc(F.f.doc(F.db,'ez_config','main'),S.cfg)};
 S.saveUser=(em,role)=>F.f.setDoc(F.f.doc(F.db,'ez_users',em),{role});
 S.delUser=em=>F.f.deleteDoc(F.f.doc(F.db,'ez_users',em));
+/* 8pharmacy.kr 상품 목록(공개 페이지와 같은 데이터)에서 이름·가격·QR용 ID만 읽는다 */
+S.pull8=async on=>{const B='https://firestore.googleapis.com/v1/projects/pharmacy-productlist/databases/(default)/documents/products?pageSize=300&mask.fieldPaths=name&mask.fieldPaths=price';
+  let tk='',got=[];do{const x=await fetch(B+(tk?'&pageToken='+encodeURIComponent(tk):''));if(!x.ok)throw Error('8pharmacy '+x.status);const j=await x.json();
+    for(const d of j.documents||[]){const f=d.fields||{},v=f.price||{};got.push({id:d.name.split('/').pop(),n:(f.name||{}).stringValue||'',p:num(v.integerValue??v.doubleValue??v.stringValue)})}
+    tk=j.nextPageToken||'';if(on)on(got.length)}while(tk);
+  const out=[];let nw=0,ch=0;for(const g of got){if(!okCode(g.id)||!g.n)continue;const e=S.products.get(g.id);
+    if(!e){nw++;out.push({c:g.id,q:g.id,n:g.n,p:g.p});continue}
+    const x=Object.assign({},e,{q:g.id,n:g.n});if(e.o!==''&&e.p!==''&&e.p<e.o)x.o=g.p;else x.p=g.p; // 할인 중이면 정가만 갱신
+    if(slim(clean(x))!==slim(e)){ch++;out.push(x)}}
+  if(S.mode==='local'){const u=new Set([...S.tags.values()].map(t=>t.c));SAMPLE.forEach(p=>{if(!u.has(p.c))S.products.delete(p.c)})}
+  if(out.length)await S.saveProducts(out);return{total:got.length,nw,ch}};
 /* 기기 상태: ok 최신 / old 교체 필요 / gone 상품 삭제됨 */
 S.tagState=t=>{const p=S.products.get(t.c);return !p?'gone':t.h===hashOf(p,S.cfg)?'ok':'old'};
 S.tagsBy=()=>{const m=new Map();for(const[id,t]of S.tags){if(!m.has(t.c))m.set(t.c,[]);m.get(t.c).push(Object.assign({id},t))}return m};
@@ -210,5 +228,5 @@ function gate(box,app,localLabel){let md='in';
     else if(st==='rules')msg('저장소가 아직 열리지 않았어요','Firebase 규칙에 전자가격표 칸(ez_)이 추가되어야 합니다. ('+esc(c)+')','다시 연결',()=>location.reload())
   }).catch(e=>{console.error(e);show('<h1>에이트 전자가격표</h1><p>서버에 연결하지 못했어요. 인터넷을 확인해 주세요.</p><button class="pri" data-g>다시 연결</button><button class="wide" data-l>'+localLabel+'</button>');box.querySelector('[data-g]').onclick=()=>location.reload();box.querySelector('[data-l]').onclick=goLocal})}
 let tt;function toast(m){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.append(e)}e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
-window.EZ={S,A,TPL,DEFCFG,esc,won,num,okCode,clean,tplOf,hashOf,draw,paint,fonts,parseInfo,pack,plan,planRaw,planLzo,lzo,hex,unhex,gate,toast,ean13};
+window.EZ={QURL,S,A,TPL,DEFCFG,esc,won,num,okCode,clean,tplOf,hashOf,draw,paint,fonts,parseInfo,pack,plan,planRaw,planLzo,lzo,hex,unhex,gate,toast,ean13};
 })();
