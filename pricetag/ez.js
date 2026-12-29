@@ -170,7 +170,7 @@ async function init(cb){ // cb(state,msg): 'login' | 'verify' | 'denied' | 'ok'
       try{const r=await F.f.getDoc(F.f.doc(F.db,'ez_users',em));if(r.exists())S.role=r.data().role==='edit'?'edit':'send'}catch(e){}
       if(!S.role)return cb('denied')}
     S.mode='cloud';listen(cb);cb('ok')})}
-function listen(cb){const f=F.f,bad=e=>{console.error(e);cb('rules',e.code||'')};
+function listen(cb){const f=F.f,bad=e=>{if(S.mode==='local')return;console.error(e);cb('rules',e.code||'')};
   const col=(name,map,fld,dec)=>{const shards={};let first=true;un.push(f.onSnapshot(f.collection(F.db,name),sn=>{
     sn.docChanges().forEach(ch=>{const id=ch.doc.id,now=ch.type==='removed'?{}:(ch.doc.data()[fld]||{}),old=shards[id]||{};
       for(const k in old)if(!(k in now))S[map].delete(k);
@@ -212,7 +212,9 @@ const ERR={'auth/invalid-credential':'메일이나 비밀번호가 맞지 않아
 /* 로그인 화면 (PC·폰 공용) */
 function gate(box,app,localLabel){let md='in';
   const show=(h)=>{box.hidden=false;app.hidden=true;box.innerHTML='<div class="gate">'+h+'</div>'};
-  const goLocal=()=>{box.hidden=true;app.hidden=false;startLocal()};
+  const goLocal=async()=>{stop();box.hidden=true;app.hidden=false;startLocal();
+    if([...S.products.values()].some(p=>p.q))return;toast('8pharmacy 상품을 불러오는 중…');
+    try{const x=await S.pull8();toast('상품 '+won(x.total)+'개를 불러왔어요')}catch(e){console.error(e);toast('상품을 불러오지 못했어요. 인터넷을 확인해 주세요')}};
   const form=()=>{show('<h1>에이트 전자가격표</h1><p>'+(md==='in'?'관리자 또는 등록된 직원 계정으로 로그인하세요.':'관리자가 등록해 준 메일로 계정을 만드세요.')+'</p><form><label>메일<input name="e" type="email" autocomplete="username" required></label><label>비밀번호<input name="p" type="password" autocomplete="'+(md==='in'?'current-password':'new-password')+'" required></label><div class="er" role="alert"></div><button class="pri">'+(md==='in'?'로그인':'계정 만들기')+'</button></form><div class="lk"><button data-m>'+(md==='in'?'계정 만들기':'로그인으로')+'</button><button data-r>비밀번호 재설정</button></div><button class="wide" data-l>'+localLabel+'</button>');
     const q=s=>box.querySelector(s),er=q('.er'),fm=q('form');
     fm.onsubmit=async ev=>{ev.preventDefault();er.textContent='';const b=q('.pri');b.disabled=true;try{await A[md==='in'?'login':'join'](fm.e.value.trim(),fm.p.value)}catch(e){er.textContent=ERR[e.code]||'로그인하지 못했어요 ('+(e.code||e.message)+')'}b.disabled=false};
@@ -225,7 +227,7 @@ function gate(box,app,localLabel){let md='in';
     else if(st==='login')form();
     else if(st==='verify')msg('메일 확인이 필요해요',esc(S.user.email)+'로 보낸 확인 메일의 링크를 누른 뒤 아래 버튼을 누르세요.','확인했어요',A.reload);
     else if(st==='denied')msg('아직 등록되지 않은 계정이에요','관리자에게 '+esc(S.user.email)+' 등록을 요청하세요.','다시 확인',()=>location.reload());
-    else if(st==='rules')msg('저장소가 아직 열리지 않았어요','Firebase 규칙에 전자가격표 칸(ez_)이 추가되어야 합니다. ('+esc(c)+')','다시 연결',()=>location.reload())
+    else if(st==='rules')goLocal(); // 공용 저장소가 막혀 있으면 이 기기에 저장하며 바로 쓴다
   }).catch(e=>{console.error(e);show('<h1>에이트 전자가격표</h1><p>서버에 연결하지 못했어요. 인터넷을 확인해 주세요.</p><button class="pri" data-g>다시 연결</button><button class="wide" data-l>'+localLabel+'</button>');box.querySelector('[data-g]').onclick=()=>location.reload();box.querySelector('[data-l]').onclick=goLocal})}
 let tt;function toast(m){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.append(e)}e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
 window.EZ={QURL,S,A,TPL,DEFCFG,esc,won,num,okCode,clean,tplOf,hashOf,draw,paint,fonts,parseInfo,pack,plan,planRaw,planLzo,lzo,hex,unhex,gate,toast,ean13};

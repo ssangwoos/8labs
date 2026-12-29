@@ -38,14 +38,14 @@ dialog{border:0;border-radius:12px;padding:20px;width:min(640px,94vw)}dialog::ba
 <main id="main"></main>
 <aside id="side"></aside></div>
 <dialog id="dlg"></dialog>
-<script src="qrcode.js"></script><script src="ez.js?v=2"></script>
+<script src="qrcode.js"></script><script src="ez.js?v=3"></script>
 <script>
 const {S,A,TPL,esc,won,num,paint,toast}=EZ,$=s=>document.querySelector(s);
 let view='p',q='',flt='all',sort=['n',1],cur='',draft=null,sel=new Set(),rows=[],by=new Map(),pvSize='400x300';
 const RH=42;
 EZ.fonts().then(()=>preview());
-EZ.gate($('#gate'),$('#app'),'로그인 없이 체험하기 (이 컴퓨터에만 저장)');
-S.on(w=>{if(w.has('all')||w.has('users')){$('#navu').hidden=S.role!=='owner';$('#who').textContent=S.mode==='local'?'체험 모드 · 이 컴퓨터에만 저장됨':(S.user?S.user.email:'')+(S.canEdit()?'':' · 보기만');$('#out').textContent=S.mode==='local'?'로그인하기':'로그아웃'}
+EZ.gate($('#gate'),$('#app'),'로그인 없이 바로 쓰기 (이 컴퓨터에만 저장)');
+S.on(w=>{if(w.has('all')||w.has('users')){$('#navu').hidden=S.role!=='owner';$('#who').textContent=S.mode==='local'?'이 컴퓨터에만 저장됨':(S.user?S.user.email:'')+(S.canEdit()?'':' · 보기만');$('#out').textContent=S.mode==='local'?'로그인하기':'로그아웃'}
   by=S.tagsBy();const n=[...S.tags.values()].filter(t=>S.tagState(t)==='old').length;$('#nold').innerHTML=n?'<span class="chip old">교체 '+n+'</span>':'';
   if(w.has('all'))return render();
   if(view==='p'){if($('#vb'))list(true);else render();if(!draft)side()}else if(view==='t'||(view==='u'&&w.has('users')))render()});
