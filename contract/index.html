@@ -668,7 +668,35 @@ async function vAddDocs(k,files){const d=vDraft();if(!d)return;let n=0;
     try{if(pdf)toast('PDF를 읽는 중입니다…');const pages=pdf?await pdfOf(f):await imgOf(f);
       pages.forEach(r=>{const id=uid();D.files=D.files||{};D.files[id]=r.src;d[k]=(d[k]||[]).concat(id);n++})}
     catch(e){toast(pdf?'PDF를 읽지 못했습니다. 이미지로 올려 주세요.':'이미지를 읽지 못했습니다.')}}
-  if(n){VSLOT=k;vDocsRefresh();toast(VDOC[k]+' '+n+'장을 넣었습니다. 저장을 눌러야 반영됩니다.')}}
+  if(n){VSLOT=k;vDocsRefresh();toast(VDOC[k]+' '+n+'장을 넣었습니다. 내용을 읽는 중입니다…');
+    let txt='';const pf=files.find(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||''));if(pf){try{txt=await pdfText(pf)}catch(e){}}
+    const ids=(d[k]||[]).slice(-n);vReadDoc(k,txt,ids.map(id=>D.files[id])).then(got=>{const dd=vDraft();if(!dd||dd.id!==d.id&&!S.vnew)return;
+      const r=vFillFrom(dd,got);if(r.filled.length)render();toast(r.filled.length?('서류에서 '+r.filled.join('·')+' 칸을 채웠습니다. 확인 후 저장해 주세요.'+(r.diff.length?' (다른 값: '+r.diff.join(', ')+')':'')):(r.diff.length?'서류 내용이 지금 칸과 다릅니다: '+r.diff.join(', '):'서류에서 채울 내용을 찾지 못했습니다. 저장을 눌러야 반영됩니다.'))})}}
+/* 사업자등록증·통장사본 글자 읽기 (PDF 글자 → 없으면 OCR) */
+async function pdfText(file){const lib=await loadPdfJs();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let out='';
+  for(let i=1;i<=Math.min(doc.numPages,3);i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();const L={};tc.items.forEach(it=>{const y=Math.round(it.transform[5]/4);(L[y]=L[y]||[]).push({x:it.transform[4],t:it.str})});
+    out+=Object.keys(L).map(Number).sort((a,b)=>b-a).map(y=>L[y].sort((a,b)=>a.x-b.x).map(o=>o.t).join(' ')).join('\n')+'\n'}return out}
+let TESS=null;function loadTess(){return TESS||(TESS=new Promise((res,rej)=>{if(window.Tesseract)return res(window.Tesseract);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=()=>window.Tesseract?res(window.Tesseract):rej(new Error('tess'));sc.onerror=()=>{TESS=null;rej(new Error('tess'))};document.head.appendChild(sc)}))}
+let OCRW=null;async function ocr(src){const T=await loadTess();if(!OCRW)OCRW=T.createWorker('kor+eng');const w=await OCRW;const r=await w.recognize(src);return (r&&r.data&&r.data.text)||''}
+async function vReadDoc(kind,txt,srcs){let t=txt||'';if(!/\d{3}\s*-\s*\d{2}\s*-\s*\d{5}|\d{2,6}\s*-\s*\d{2,6}/.test(t)){for(const s of srcs.slice(0,2)){try{t+='\n'+await ocr(s)}catch(e){console.warn('ocr',e);break}}}
+  return kind==='docBiz'?parseBiz(t):parseBank(t)}
+const SP=s=>s.split('').map(ch=>ch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s*');
+function lineAfter(t,labels){const L=t.split(/\n/);for(let i=0;i<L.length;i++){for(const lb of labels){const m=L[i].match(new RegExp('(?:'+SP(lb)+')\\s*[:：)\\]]?\\s*(.*)'));if(m){let v=m[1].replace(/^[\s:：|]+/,'').trim();if(!v&&L[i+1])v=L[i+1].trim();if(v)return v}}}return ''}
+function cleanVal(v,stop){v=String(v||'');for(const s of stop){const i=v.search(new RegExp(SP(s)));if(i>0)v=v.slice(0,i)}return v.replace(/[|\[\]{}]/g,' ').replace(/\s{2,}/g,' ').trim()}
+function parseBiz(t){const o={};const n=t.replace(/[oO]/g,m=>m).match(/(\d{3})\s*-\s*(\d{2})\s*-\s*(\d{5})/);if(n)o.bizno=n[1]+'-'+n[2]+'-'+n[3];
+  const stop=['대표자','성명','개업','생년','법인등록','사업장','주소','본점','등록번호','사업의','업태','종목'];
+  let nm=cleanVal(lineAfter(t,['법인명(단체명)','법인명','상호(법인명)','상호']),stop);if(nm&&nm.length<=40)o.name=nm.replace(/\s*\(.*?\)\s*$/,'')||nm;
+  let ceo=cleanVal(lineAfter(t,['대표자','성명']),['생년','개업','법인등록','주민','사업장']);ceo=ceo.replace(/[^가-힣A-Za-z, ]/g,'').trim();if(ceo&&ceo.length<=20)o.ceo=ceo;
+  let ad=cleanVal(lineAfter(t,['사업장소재지','사업장 소재지','본점소재지','본점 소재지','소재지']),['본점','사업의','업태','종목','개업']);if(ad&&ad.length>=6)o.addr=ad;return o}
+const BANKS=['KB국민','국민','신한','우리','하나','KEB하나','IBK기업','기업','NH농협','농협','SC제일','제일','씨티','한국씨티','카카오뱅크','카카오','토스뱅크','토스','케이뱅크','새마을','신협','우체국','수협','부산','대구','iM뱅크','경남','광주','전북','제주','산업','KDB산업'];
+function parseBank(t){const o={};const flat=t.replace(/\n/g,' ');let bank='';for(const b of BANKS){if(new RegExp(SP(b)).test(flat)){bank=b.replace(/^KB/,'').replace(/^IBK/,'').replace(/^NH/,'').replace(/^KEB/,'').replace(/^KDB/,'');break}}
+  let ac='';const lab=lineAfter(t,['계좌번호','계좌 번호','계좌']);const m1=(lab+' ').match(/(\d[\d\s-]{8,20}\d)/);if(m1)ac=m1[1];
+  if(!ac){const all=flat.match(/\b\d{2,6}-\d{2,6}-\d{1,8}(?:-\d{1,6})?\b/g)||[];ac=all.find(x=>!/^\d{3}-\d{2}-\d{5}$/.test(x)&&!/^0\d{1,2}-\d{3,4}-\d{4}$/.test(x))||''}
+  ac=ac.replace(/\s+/g,'');let holder=cleanVal(lineAfter(t,['예금주','성명','고객명','명의']),['계좌','발행','은행','님']).replace(/[^가-힣A-Za-z0-9()（）㈜ ]/g,'').trim();
+  if(ac){o.account=[bank?bank+(/은행|뱅크|금고|신협|우체국/.test(bank)?'':'은행'):'',ac,holder&&holder.length<=30?'(예금주 '+holder+')':''].filter(Boolean).join(' ')}return o}
+const VFL={name:'상호',ceo:'대표자',bizno:'사업자등록번호',addr:'주소',account:'정산 계좌'};
+function vFillFrom(v,got){const r={filled:[],diff:[]};Object.keys(got||{}).forEach(k=>{const g=String(got[k]||'').trim();if(!g)return;const cur=String(v[k]||'').trim();
+  if(!cur){v[k]=g;r.filled.push(VFL[k]||k)}else if(cur.replace(/[\s-]/g,'')!==g.replace(/[\s-]/g,'')&&k!=='name'&&k!=='addr')r.diff.push((VFL[k]||k)+' '+g)});return r}
 function vDropDraftFiles(){const d=S.vnew||S.vd;if(!d)return;const o=S.vnew?{}:(D.vendors.find(x=>x.id===d.id)||{});
   Object.keys(VDOC).forEach(k=>{(d[k]||[]).forEach(id=>{if(!(o[k]||[]).includes(id)&&D.files)delete D.files[id]})})}
 function vDocView(id){const u=D.files&&D.files[id];if(!u)return;let ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:300;display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out';
@@ -706,6 +734,9 @@ async function upApply(k){const fs=FB.fs,db=FB.db;const sref=fs.doc(db,'ct_vendo
   if(sub.taxEmail){v.taxEmail=sub.taxEmail;if(dr)dr.taxEmail=sub.taxEmail}
   if(sub.memo&&!String(v.memo||'').includes(sub.memo)){const m=(v.memo?v.memo+'\n':'')+'[업체 제출] '+sub.memo;v.memo=m;if(dr)dr.memo=m}
   save();try{await fs.updateDoc(lref,{applied:[...done],appliedAt:fs.serverTimestamp()})}catch(e){}
+  (async()=>{try{const out=[];for(const kk of Object.keys(VDOC)){const srcs=fsn.docs.map(d=>d.data()).filter(f=>f.kind===kk&&typeof f.d==='string').map(f=>f.d);if(!srcs.length)continue;
+      const got=await vReadDoc(kk,'',srcs);const tgt=D.vendors.find(x=>x.id===v.id);if(!tgt)return;const r=vFillFrom(tgt,got);const dr2=S.vd&&S.vd.id===v.id?S.vd:null;if(dr2)vFillFrom(dr2,got);out.push(...r.filled)}
+    if(out.length){save();if(S.view==='vendors')render();toast((v.brand||v.name)+' — 제출 서류에서 '+out.join('·')+' 칸을 채웠습니다. 확인해 주세요.')}}catch(e){console.warn(e)}})();
   toast((v.brand||v.name)+' — 업체가 올린 서류'+(n?' '+n+'장':'')+(sub.taxEmail?' · 계산서 이메일':'')+'을 반영했습니다');
   if(S.view==='vendors'&&S.vid===v.id){vDocsRefresh();const t=document.querySelector('[data-f="v.taxEmail"]');if(t&&sub.taxEmail)t.value=sub.taxEmail;const mm=document.querySelector('[data-f="v.memo"]');if(mm&&dr)mm.value=dr.memo||''}
   else if(S.view==='vendors')render()}
