@@ -688,7 +688,7 @@ app.addEventListener('click',e=>{if(e.target.closest('[data-cstat]'))return;cons
   else if(a==='pasteV'){if(vLeave())pasteVOpen()}
   else if(a==='addV'){if(!vLeave())return;vPurge();S.vnew=VBL();S.vid=null;render();window.scrollTo(0,0);const e=document.querySelector('[data-f="v.name"]');if(e)e.focus()}
   else if(a==='saveV'){if(vSave()){render();toast('저장했습니다')}}
-  else if(a==='cancelV'){vDropDraftFiles();if(S.vnew)S.vid=null;S.vnew=null;S.vd=null;render()}
+  else if(a==='cancelV'){vDropDraftFiles();S.vid=null;S.vnew=null;S.vd=null;render();window.scrollTo({top:0})}
   else if(a==='addV_old'){const ex=D.vendors.find(x=>vEmpty(x));if(ex){vPurge(ex.id);S.vid=ex.id;render();document.querySelector('[data-f="v.name"]').focus();return}const v={id:uid(),name:'',ceo:'',bizno:'',addr:'',manager:'',phone:'',email:'',account:'',memo:''};D.vendors.push(v);S.vid=v.id;save();render();document.querySelector('[data-f="v.name"]').focus()}
   else if(a==='pickV'){if(el.dataset.id===S.vid&&!S.vnew)return;if(!vLeave()){render();return}S.vid=el.dataset.id;vPurge(S.vid);render();window.scrollTo(0,0)}
   else if(a==='vDocDel'){const d=vDraft();if(d){d[el.dataset.k]=(d[el.dataset.k]||[]).filter(x=>x!==el.dataset.id);vDocsRefresh()}}
