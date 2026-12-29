@@ -102,7 +102,7 @@ h2{font-size:20px;font-weight:900;letter-spacing:-.02em}
 <script>
 (function(){
 const C=Object.assign({need:3,radiusM:120,mPerUnit:.7,gifts:[],staffPin:'0808',gps:{lat0:37.544581,lng0:127.055961,x0:250,y0:64},gpsFix:{}},window.WALKCFG||{});
-const D=window.WALK,S=D.shops,BYID=Object.fromEntries(S.map(s=>[s.id,s]));
+const TD0=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date);const D=window.WALK,S=D.shops.filter(x=>!(x.pe&&x.pe<TD0)),BYID=Object.fromEntries(S.map(s=>[s.id,s]));
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search),TEST=qs.get('test')==='1',GDBG=qs.get('gps')==='1';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{let v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
