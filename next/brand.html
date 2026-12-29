@@ -1647,7 +1647,7 @@ function bModal(b,isNew){
   <div class="fg" style="flex:1"><label class="f w2">브랜드명<input id="b_name" type="text" autocomplete="off" value="${esc(b.name||'')}" oninput="bSug(this.value)"><div id="b_sug" class="csug">${(()=>{const c=bcFind(b);return c&&!isNew?`<div class="muted" style="font-size:12px;font-weight:700;color:#1c7a3e;margin-top:4px">✓ 업체 DB "${esc(c.name)}"와 연결돼 있어요</div>`:''})()}</div></label>${F('stage','단계','select','',BSTAGE)}${F('category','카테고리')}
     ${F('manager','담당자')}${F('contact','연락처 (전화·이메일)','text','w2')}${F('insta','인스타 계정')}
     ${F('site','홈페이지·스토어')}${F('purpose','입점 목적','select','',['','판매','레퍼런스','둘 다'])}${F('target','타깃','select','',['','국내','해외','둘 다'])}${F('source','유입 경로','select','',['','스레드','소개','직접 문의','기타'])}</div></div>
-  <div class="sec">계약·정산</div><div class="fg">${F('company','회사명·사업자명','text','w2')}${F('pkg','패키지','select','',['',...B.packages])}${F('fee','계약 금액')}${F('contractDate','계약일','date')}${F('paidDate','입금일','date')}
+  <div class="sec">계약·정산</div><div class="fg">${(()=>{const c=window.NX_FB&&!isNew&&bcFind(b);return c?`<label class="f w2">회사명·사업자명 <span class="muted" style="font-weight:600;font-size:11px">· 계약서 업체 상호 (계약서에서 수정)</span><input id="b_company" type="text" value="${esc(c.company||'')}" readonly style="background:#f4f1ec;color:#555"></label>`:F('company','회사명·사업자명','text','w2')})()}${F('pkg','패키지','select','',['',...B.packages])}${F('fee','계약 금액')}${F('contractDate','계약일','date')}${F('paidDate','입금일','date')}
     <label class="f" style="flex-direction:row;align-items:center;gap:8px;margin-top:18px"><input type="checkbox" id="b_paid" ${b.paid?'checked':''}> 입금 완료</label>${F('invoice','세금계산서·정산 메모','text','w2')}</div>${bVdocs(b,isNew)}
   <div class="sec">참여 기간·매대 (견적·계약)</div>${bQuotes(b,isNew)}
   <div class="sec">매대별 콘텐츠 연결 (QR·영상)</div>${bMapEditor(b)}
@@ -2918,10 +2918,10 @@ return{render(el){S.el=el;paint();if(!S.booted){S.booted=true;loadHandle().then(
 
   /* 업체: 계약서 관리 필드 ↔ 넥스트 업체 DB 필드 */
   const VBASE={name:'',ceo:'',bizno:'',addr:'',manager:'',phone:'',email:'',account:'',memo:''};
-  function toCo(v){const c=Object.assign({},v);c.name=v.brand||v.name||'';c.company=(v.company!=null&&v.company!=='')?v.company:(v.brand?v.name||'':'');delete c.id;return c}
+  function toCo(v){const c=Object.assign({},v);c.name=v.brand||v.name||'';c.company=v.name||'';delete c.id;return c}  /* 회사 = 계약서 '상호' 한 칸 */
   function fromCo(id,x){const old=VRAW[id];const v=Object.assign({},VBASE,old||{},x);
-    v.id=id;v.brand=x.name||'';v.company=x.company||'';
-    v.name=(old&&old.name)?old.name:(x.company||x.name||'');return v}
+    v.id=id;v.brand=x.name||'';delete v.company;
+    v.name=x.company||(old&&old.name)||x.name||'';return v}
 
   function meta(){return {updatedAt:FB.fs.serverTimestamp(),by:(FB.auth.currentUser&&FB.auth.currentUser.email)||''}}
   function wrapDoc(col,s){return {id:s.id,metadata:s.metadata,get exists(){return s.exists()},
