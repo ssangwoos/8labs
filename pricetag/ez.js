@@ -85,8 +85,8 @@ function defLay(t,W,H){const big=H>=260,band=t==='sale'||t==='event',a=[],R=W-(b
   if(band){a.push({f:'rect',x:0,y:0,w:W,h:big?52:22,c:t==='sale'?3:2},{f:'promo',x:big?16:10,y:big?6:2,w:W-(big?120:70),h:big?40:18,s:big?32:14,c:t==='sale'?1:0,v:'m'});
     if(t==='event')a.push({f:'off',x:W-(big?100:58),y:big?6:2,w:big?84:48,h:big?40:18,s:big?32:14,c:3,al:'right',v:'m'})}
   if(big){a.push({f:'name',x:16,y:band?62:14,w:W-32,h:84,s:36},{f:'sub',x:16,y:band?146:100,w:W-32,h:20,s:16,wt:600});
-    if(band)a.push({f:'orig',x:120,y:168,w:R-120,h:24,s:21,wt:600,al:'right'});
-    a.push({f:'price',x:120,y:t==='big'?128:band?190:172,w:R-120,h:t==='big'?112:band?54:72,s:t==='big'?118:band?58:76,c:band?3:0,al:'right',v:'b'},{f:'memo',x:120,y:243,w:R-120,h:17,s:14,wt:600},{f:'rect',x:120,y:262,w:R-120,h:1,c:0},{f:'qr',x:16,y:197,w:87,h:87},{f:'store',x:120,y:268,w:R-120,h:16,s:13,al:'right'})}
+    if(band)a.push({f:'orig',x:120,y:165,w:R-120,h:24,s:21,wt:600,al:'right'});
+    a.push({f:'price',x:120,y:t==='big'?125:band?185:167,w:R-120,h:t==='big'?112:band?54:72,s:t==='big'?118:band?58:76,c:band?3:0,al:'right',v:'b'},{f:'memo',x:120,y:243,w:R-120,h:17,s:14,wt:600},{f:'rect',x:120,y:262,w:R-120,h:1,c:0},{f:'qr',x:16,y:197,w:87,h:87},{f:'store',x:120,y:268,w:R-120,h:16,s:13,al:'right'})}
   else{a.push({f:'name',x:10,y:band?25:7,w:W-20,h:band?30:44,s:band?16:20});if(band)a.push({f:'orig',x:78,y:52,w:R-78,h:14,s:12,wt:600,al:'right'});
     a.push({f:'price',x:78,y:band?65:t==='big'?50:58,w:R-78,h:band?36:t==='big'?50:42,s:band?38:t==='big'?54:44,c:band?3:0,al:'right',v:'b'},{f:'rect',x:78,y:103,w:R-78,h:1,c:0},{f:'qr',x:10,y:62,w:58,h:58},{f:'store',x:78,y:107,w:R-78,h:14,s:11,al:'right'})}
   return a}
