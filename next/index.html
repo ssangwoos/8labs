@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>EIGHT NEXT 통합 관리</title>
+<style>
+  :root{--ink:#1d1a16;--sub:#7a7266;--line:#e6e0d4;--bg:#f6f3ec;--acc:#ff5a1f}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink)}
+  body{display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:6px;padding:0 14px;height:48px;background:#fff;border-bottom:1px solid var(--line);flex:none;overflow-x:auto}
+  header b{font-size:15px;letter-spacing:.02em;margin-right:12px;white-space:nowrap}
+  header b i{font-style:normal;color:var(--acc)}
+  header a{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;color:var(--sub);text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+  header a:hover{background:var(--bg);color:var(--ink)}
+  header a.on{background:var(--ink);color:#fff}
+  header .sp{flex:1}
+  header small{color:var(--sub);font-size:12px;white-space:nowrap}
+  main{flex:1;position:relative}
+  iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);display:none}
+  iframe.on{display:block}
+</style>
+</head>
+<body>
+<header>
+  <b>EIGHT <i>NEXT</i></b>
+  <a href="#brand" data-t="brand">넥스트 브랜드</a>
+  <a href="#contract" data-t="contract">계약서</a>
+  <a href="#foodtruck" data-t="foodtruck">푸드트럭 일정</a>
+  <span class="sp"></span>
+  <small>업체 목록은 넥스트 브랜드 "업체 DB"와 계약서 "업체"가 같은 목록이에요</small>
+</header>
+<main id="m"></main>
+<script>
+  const T={brand:'brand.html',contract:'/contract/',foodtruck:'/foodtruck/schedule.html'};
+  const F={};
+  function show(){const k=(location.hash||'#brand').slice(1);const t=T[k]?k:'brand';
+    if(!F[t]){const f=document.createElement('iframe');f.src=T[t];f.title=t;document.getElementById('m').appendChild(f);F[t]=f}
+    Object.keys(F).forEach(x=>F[x].classList.toggle('on',x===t));
+    document.querySelectorAll('header a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
+    document.title='EIGHT NEXT — '+document.querySelector('header a[data-t="'+t+'"]').textContent}
+  addEventListener('hashchange',show);show();
+</script>
+</body>
+</html>
