@@ -143,26 +143,19 @@ function plan(p,I,cfg){cfg=Object.assign({},DEFCFG,cfg);const d=pack(draw(p,cfg,
 /* ───────── 저장소 ───────── */
 const S={mode:'',products:new Map(),tags:new Map(),cfg:Object.assign({},DEFCFG),users:[],user:null,role:'',ready:false,cbs:[],
   on(f){this.cbs.push(f)},emit(w){if(this._q)return void(this._w.add(w));this._w=new Set([w]);this._q=setTimeout(()=>{this._q=0;const s=this._w;this.cbs.forEach(f=>f(s))},30)},
-  canEdit(){return this.role==='owner'||this.role==='edit'||this.role==='local'}};
+  canEdit(){return this.role==='owner'||this.role==='edit'}};
 let F=null,un=[];
-const SAMPLE=[{c:'8801234567893',n:'에이트 비타민C 1000',e:'Vitamin C 1000',s:'60정',o:25000,p:19800,m:'',x:'하루 1정, 식후 섭취',t:'auto'},
- {c:'SAMPLE-2',n:'시카 리페어 크림',e:'Cica Repair Cream',s:'50ml',o:'',p:28000,m:'1+1 행사',x:'',t:'auto'},
- {c:'SAMPLE-3',n:'멀티 밴드 혼합형',e:'Bandage Mix',s:'30매',o:'',p:3500,m:'',x:'',t:'auto'}];
 function clean(p){const s=(v,n)=>String(v==null?'':v).trim().slice(0,n);return{c:okCode(p.c),b:s(p.b,40),n:s(p.n,120),e:s(p.e,120),s:s(p.s,60),o:num(p.o),p:num(p.p),m:s(p.m,40),x:s(p.x,80),t:TPL[p.t]?p.t:'auto',g:s(p.g,40),q:/^[\w-]{1,40}$/.test(p.q||'')?p.q:''}}
 function slim(p){const o={};for(const k in p)if(k!=='c'&&p[k]!==''&&!(k==='t'&&p[k]==='auto'))o[k]=p[k];return JSON.stringify(o)}
 function fat(c,j){try{return clean(Object.assign(JSON.parse(j),{c}))}catch(e){return null}}
 const sid=(k,n)=>'s'+String(fnv(k)%n).padStart(2,'0');
-
-function saveLocal(){try{localStorage.setItem('ez_local',JSON.stringify({p:[...S.products.values()],t:[...S.tags],cfg:S.cfg}))}catch(e){}}
-function startLocal(){S.mode='local';S.role='local';let d=null;try{d=JSON.parse(localStorage.getItem('ez_local'))}catch(e){}
-  S.products=new Map((d&&d.p||SAMPLE).map(p=>[p.c,clean(p)]));S.tags=new Map(d&&d.t||[]);S.cfg=Object.assign({},DEFCFG,d&&d.cfg);S.ready=true;S.emit('all')}
 
 async function load(){if(F)return F;const [a,u,f]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
   const app=a.initializeApp(CFG);let db;try{db=f.initializeFirestore(app,{localCache:f.persistentLocalCache({tabManager:f.persistentMultipleTabManager()})})}catch(e){db=f.getFirestore(app)}
   return F={u,f,auth:u.getAuth(app),db}}
 function stop(){un.forEach(f=>f());un=[];S.products=new Map();S.tags=new Map();S.users=[];S.ready=false}
 async function init(cb){ // cb(state,msg): 'login' | 'verify' | 'denied' | 'ok'
-  await load();F.u.onAuthStateChanged(F.auth,async user=>{if(S.mode==='local')return;stop();S.user=user;S.role='';
+  await load();F.u.onAuthStateChanged(F.auth,async user=>{stop();S.user=user;S.role='';
     if(!user)return cb('login');
     const em=(user.email||'').toLowerCase();
     if(em===OWNER)S.role='owner';
@@ -170,7 +163,7 @@ async function init(cb){ // cb(state,msg): 'login' | 'verify' | 'denied' | 'ok'
       try{const r=await F.f.getDoc(F.f.doc(F.db,'ez_users',em));if(r.exists())S.role=r.data().role==='edit'?'edit':'send'}catch(e){}
       if(!S.role)return cb('denied')}
     S.mode='cloud';listen(cb);cb('ok')})}
-function listen(cb){const f=F.f,bad=e=>{if(S.mode==='local')return;console.error(e);cb('rules',e.code||'')};
+function listen(cb){const f=F.f,bad=e=>{console.error(e);cb('rules',e.code||'')};
   const col=(name,map,fld,dec)=>{const shards={};let first=true;un.push(f.onSnapshot(f.collection(F.db,name),sn=>{
     sn.docChanges().forEach(ch=>{const id=ch.doc.id,now=ch.type==='removed'?{}:(ch.doc.data()[fld]||{}),old=shards[id]||{};
       for(const k in old)if(!(k in now))S[map].delete(k);
@@ -182,12 +175,11 @@ function listen(cb){const f=F.f,bad=e=>{if(S.mode==='local')return;console.error
 async function put(name,fld,n,ent){ // ent: [key, string|null(삭제)]
   const by={};for(const[k,v]of ent)(by[sid(k,n)]=by[sid(k,n)]||{})[k]=v===null?F.f.deleteField():v;
   await Promise.all(Object.entries(by).map(([id,o])=>F.f.setDoc(F.f.doc(F.db,name,id),{[fld]:o},{merge:true})))}
-S.saveProducts=async a=>{a=a.map(clean).filter(p=>p.c);if(S.mode==='local'){a.forEach(p=>S.products.set(p.c,p));saveLocal();S.emit('products');return a.length}
-  await put('ez_products','p',PS,a.map(p=>[p.c,slim(p)]));return a.length};
-S.delProducts=async cs=>{if(S.mode==='local'){cs.forEach(c=>S.products.delete(c));saveLocal();S.emit('products');return}await put('ez_products','p',PS,cs.map(c=>[c,null]))};
-S.saveTag=async(id,t)=>{S.tags.set(id,t);if(S.mode==='local'){saveLocal();S.emit('tags');return}S.emit('tags');await put('ez_tags','t',TS,[[id,JSON.stringify(t)]])};
-S.delTag=async id=>{if(S.mode==='local'){S.tags.delete(id);saveLocal();S.emit('tags');return}await put('ez_tags','t',TS,[[id,null]])};
-S.saveCfg=async c=>{S.cfg=Object.assign({},DEFCFG,c);if(S.mode==='local'){saveLocal();S.emit('cfg');return}await F.f.setDoc(F.f.doc(F.db,'ez_config','main'),S.cfg)};
+S.saveProducts=async a=>{a=a.map(clean).filter(p=>p.c);await put('ez_products','p',PS,a.map(p=>[p.c,slim(p)]));return a.length};
+S.delProducts=async cs=>{await put('ez_products','p',PS,cs.map(c=>[c,null]))};
+S.saveTag=async(id,t)=>{S.tags.set(id,t);S.emit('tags');await put('ez_tags','t',TS,[[id,JSON.stringify(t)]])};
+S.delTag=async id=>{await put('ez_tags','t',TS,[[id,null]])};
+S.saveCfg=async c=>{S.cfg=Object.assign({},DEFCFG,c);await F.f.setDoc(F.f.doc(F.db,'ez_config','main'),S.cfg)};
 S.saveUser=(em,role)=>F.f.setDoc(F.f.doc(F.db,'ez_users',em),{role});
 S.delUser=em=>F.f.deleteDoc(F.f.doc(F.db,'ez_users',em));
 /* 8pharmacy.kr 상품 목록(공개 페이지와 같은 데이터)에서 이름·가격·QR용 ID만 읽는다 */
@@ -199,7 +191,6 @@ S.pull8=async on=>{const B='https://firestore.googleapis.com/v1/projects/pharmac
     if(!e){nw++;out.push({c:g.id,q:g.id,n:g.n,p:g.p});continue}
     const x=Object.assign({},e,{q:g.id,n:g.n});if(e.o!==''&&e.p!==''&&e.p<e.o)x.o=g.p;else x.p=g.p; // 할인 중이면 정가만 갱신
     if(slim(clean(x))!==slim(e)){ch++;out.push(x)}}
-  if(S.mode==='local'){const u=new Set([...S.tags.values()].map(t=>t.c));SAMPLE.forEach(p=>{if(!u.has(p.c))S.products.delete(p.c)})}
   if(out.length)await S.saveProducts(out);return{total:got.length,nw,ch}};
 /* 기기 상태: ok 최신 / old 교체 필요 / gone 상품 삭제됨 */
 S.tagState=t=>{const p=S.products.get(t.c);return !p?'gone':t.h===hashOf(p,S.cfg)?'ok':'old'};
@@ -210,25 +201,21 @@ const A={login:(e,p)=>F.u.signInWithEmailAndPassword(F.auth,e,p),
 const ERR={'auth/invalid-credential':'메일이나 비밀번호가 맞지 않아요','auth/wrong-password':'비밀번호가 맞지 않아요','auth/user-not-found':'없는 계정이에요','auth/invalid-email':'메일 주소를 확인해 주세요','auth/email-already-in-use':'이미 있는 계정이에요. 로그인해 주세요','auth/weak-password':'비밀번호는 6자 이상이어야 해요','auth/too-many-requests':'잠시 뒤 다시 시도해 주세요','auth/network-request-failed':'인터넷 연결을 확인해 주세요'};
 
 /* 로그인 화면 (PC·폰 공용) */
-function gate(box,app,localLabel){let md='in';
+function gate(box,app){let md='in';
   const show=(h)=>{box.hidden=false;app.hidden=true;box.innerHTML='<div class="gate">'+h+'</div>'};
-  const goLocal=async()=>{stop();box.hidden=true;app.hidden=false;startLocal();
-    if([...S.products.values()].some(p=>p.q))return;toast('8pharmacy 상품을 불러오는 중…');
-    try{const x=await S.pull8();toast('상품 '+won(x.total)+'개를 불러왔어요')}catch(e){console.error(e);toast('상품을 불러오지 못했어요. 인터넷을 확인해 주세요')}};
-  const form=()=>{show('<h1>에이트 전자가격표</h1><p>'+(md==='in'?'관리자 또는 등록된 직원 계정으로 로그인하세요.':'관리자가 등록해 준 메일로 계정을 만드세요.')+'</p><form><label>메일<input name="e" type="email" autocomplete="username" required></label><label>비밀번호<input name="p" type="password" autocomplete="'+(md==='in'?'current-password':'new-password')+'" required></label><div class="er" role="alert"></div><button class="pri">'+(md==='in'?'로그인':'계정 만들기')+'</button></form><div class="lk"><button data-m>'+(md==='in'?'계정 만들기':'로그인으로')+'</button><button data-r>비밀번호 재설정</button></div><button class="wide" data-l>'+localLabel+'</button>');
+  const form=()=>{show('<h1>에이트 전자가격표</h1><p>'+(md==='in'?'관리자 또는 등록된 직원 계정으로 로그인하세요.':'관리자가 등록해 준 메일로 계정을 만드세요.')+'</p><form><label>메일<input name="e" type="email" autocomplete="username" required></label><label>비밀번호<input name="p" type="password" autocomplete="'+(md==='in'?'current-password':'new-password')+'" required></label><div class="er" role="alert"></div><button class="pri">'+(md==='in'?'로그인':'계정 만들기')+'</button></form><div class="lk"><button data-m>'+(md==='in'?'계정 만들기':'로그인으로')+'</button><button data-r>비밀번호 재설정</button></div>');
     const q=s=>box.querySelector(s),er=q('.er'),fm=q('form');
     fm.onsubmit=async ev=>{ev.preventDefault();er.textContent='';const b=q('.pri');b.disabled=true;try{await A[md==='in'?'login':'join'](fm.e.value.trim(),fm.p.value)}catch(e){er.textContent=ERR[e.code]||'로그인하지 못했어요 ('+(e.code||e.message)+')'}b.disabled=false};
     q('[data-m]').onclick=()=>{md=md==='in'?'up':'in';form()};
-    q('[data-r]').onclick=async()=>{const e=fm.e.value.trim();if(!e){er.textContent='메일 칸을 먼저 채워 주세요';return}try{await A.reset(e);er.textContent='재설정 메일을 보냈어요'}catch(x){er.textContent=ERR[x.code]||'보내지 못했어요'}};
-    q('[data-l]').onclick=goLocal};
-  const msg=(t,d,b,fn)=>{show('<h1>'+t+'</h1><p>'+d+'</p>'+(b?'<button class="pri" data-g>'+b+'</button>':'')+'<div class="lk"><button data-o>다른 계정으로</button></div><button class="wide" data-l>'+localLabel+'</button>');if(b)box.querySelector('[data-g]').onclick=fn;box.querySelector('[data-o]').onclick=()=>A.out();box.querySelector('[data-l]').onclick=goLocal};
+    q('[data-r]').onclick=async()=>{const e=fm.e.value.trim();if(!e){er.textContent='메일 칸을 먼저 채워 주세요';return}try{await A.reset(e);er.textContent='재설정 메일을 보냈어요'}catch(x){er.textContent=ERR[x.code]||'보내지 못했어요'}};};
+  const msg=(t,d,b,fn)=>{show('<h1>'+t+'</h1><p>'+d+'</p>'+(b?'<button class="pri" data-g>'+b+'</button>':'')+'<div class="lk"><button data-o>다른 계정으로</button></div>');if(b)box.querySelector('[data-g]').onclick=fn;box.querySelector('[data-o]').onclick=()=>A.out();};
   show('<h1>에이트 전자가격표</h1><p>연결하는 중…</p>');
   init((st,c)=>{if(st==='ok'){box.hidden=true;app.hidden=false;S.emit('all')}
     else if(st==='login')form();
     else if(st==='verify')msg('메일 확인이 필요해요',esc(S.user.email)+'로 보낸 확인 메일의 링크를 누른 뒤 아래 버튼을 누르세요.','확인했어요',A.reload);
     else if(st==='denied')msg('아직 등록되지 않은 계정이에요','관리자에게 '+esc(S.user.email)+' 등록을 요청하세요.','다시 확인',()=>location.reload());
-    else if(st==='rules')goLocal(); // 공용 저장소가 막혀 있으면 이 기기에 저장하며 바로 쓴다
-  }).catch(e=>{console.error(e);show('<h1>에이트 전자가격표</h1><p>서버에 연결하지 못했어요. 인터넷을 확인해 주세요.</p><button class="pri" data-g>다시 연결</button><button class="wide" data-l>'+localLabel+'</button>');box.querySelector('[data-g]').onclick=()=>location.reload();box.querySelector('[data-l]').onclick=goLocal})}
+    else if(st==='rules')msg('저장소를 열 권한이 없어요','등록이 취소됐거나 권한이 바뀌었을 수 있습니다. ('+esc(c)+')','다시 연결',()=>location.reload())
+  }).catch(e=>{console.error(e);show('<h1>에이트 전자가격표</h1><p>서버에 연결하지 못했어요. 인터넷을 확인해 주세요.</p><button class="pri" data-g>다시 연결</button>');box.querySelector('[data-g]').onclick=()=>location.reload();})}
 let tt;function toast(m){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.append(e)}e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
 window.EZ={QURL,S,A,TPL,DEFCFG,esc,won,num,okCode,clean,tplOf,hashOf,draw,paint,fonts,parseInfo,pack,plan,planRaw,planLzo,lzo,hex,unhex,gate,toast,ean13};
 })();

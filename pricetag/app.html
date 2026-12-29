@@ -27,14 +27,14 @@ body{font-size:16px}#app{padding-bottom:40px}
 <div id="app" hidden><div class="top"><div class="l"><b>가격표 전송</b><span class="muted" id="who" style="color:#b9bfc7"></span><button id="out">로그아웃</button></div><div class="sr"><input id="q" type="search" placeholder="상품명 또는 바코드" aria-label="상품 검색" enterkeyhint="search"><button id="scan">스캔</button></div></div>
 <div id="warn"></div><div class="tabs"><button data-t="all" class="on">상품</button><button data-t="old">교체할 것 <span id="n"></span></button></div><label class="sw"><span><b>연속 교체</b><br><span class="muted">켜면 연결된 기기를 대기만 해도 최신 가격으로 바뀝니다</span></span><input type="checkbox" id="auto"></label><button id="p8" class="it" style="justify-content:center;font-weight:700">8pharmacy 상품 불러오기</button><div id="list"></div></div>
 <div id="det" class="full" hidden></div><div id="cam" class="full" hidden></div><div id="wait" class="full" hidden role="status"></div>
-<script src="qrcode.js"></script><script src="ez.js?v=3"></script>
+<script src="qrcode.js"></script><script src="ez.js?v=4"></script>
 <script>
 const {S,A,esc,won,num,paint,toast}=EZ,$=s=>document.querySelector(s),APP=window.EZApp||null;
 let tab='all',cur='',pend=null,writing=null,by=new Map(),fontOK=false,tick=0,edits=null;
 EZ.fonts().then(()=>{fontOK=true;pv()});
-EZ.gate($('#gate'),$('#app'),'로그인 없이 바로 쓰기 (이 폰에만 저장)');
-S.on(w=>{by=S.tagsBy();$('#p8').hidden=!S.canEdit();$('#who').textContent=S.mode==='local'?'이 폰에만 저장':'';$('#out').textContent=S.mode==='local'?'로그인':'로그아웃';list();if(cur&&!edits&&!$('#det').hidden)detail(cur)});
-$('#out').onclick=()=>{if(S.mode==='local')location.reload();else A.out()};
+EZ.gate($('#gate'),$('#app'));
+S.on(w=>{by=S.tagsBy();$('#p8').hidden=!S.canEdit();list();if(cur&&!edits&&!$('#det').hidden)detail(cur)});
+$('#out').onclick=()=>{A.out()};
 $('#q').oninput=()=>list();$('#q').onkeydown=e=>{if(e.key==='Enter'){const p=byCode($('#q').value.trim());if(p){e.target.blur();detail(p.c)}}};
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));list()};
 $('#p8').onclick=async()=>{const b=$('#p8');b.disabled=true;try{const x=await S.pull8(n=>b.textContent=won(n)+'개 읽는 중');toast(`상품 ${won(x.total)}개 · 새 상품 ${won(x.nw)} · 바뀐 상품 ${won(x.ch)}`)}catch(e){console.error(e);toast('불러오지 못했어요. 인터넷을 확인해 주세요')}b.textContent='8pharmacy 상품 불러오기';b.disabled=false};
