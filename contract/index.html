@@ -437,11 +437,12 @@ function docHTML(c,opt){opt=opt||{};fillVars(c);const blank=!!opt.blank,t=tplOf(
   const sign='<div class="signs">'+(ourGap?sOur('갑')+sVen('을'):sVen('갑')+sOur('을'))+'</div>'+
     (T3?'<div class="signs" style="margin-top:-12pt"><div class="sbox"><div class="ptag"><b class="w">컨설팅사</b><span>'+esc(T3.role)+'</span></div>'+srow('주소',T3.addr)+srow('사업자등록번호',T3.bizno)+srow('대표자',T3.ceo,true)+'</div></div>':'');
   let ap='';
-  if(!t.noSku){const skus=blank?[]:c.skus;const rows=[];const n=Math.max(skus.length,blank?10:Math.max(skus.length,5));
+  const sa=(!blank&&!t.noSku&&c.skuAtt||[]).filter(a=>D.files&&D.files[a.id]);
+  if(!t.noSku){const skus=blank?[]:c.skus;const rows=[];const n=(sa.length&&!skus.length)?0:Math.max(skus.length,blank?10:Math.max(skus.length,5));
     for(let i=0;i<n;i++){const s=skus[i]||{};const r=(s.price&&s.supply)?(Math.round(s.supply/s.price*1000)/10)+'%':'';
       rows.push('<tr><td>'+(i+1)+'</td><td class="l">'+esc(s.name||'')+'</td><td>'+esc(s.barcode||'')+'</td><td>'+esc(s.spec||'')+'</td><td>'+won(s.price)+'</td><td>'+won(s.supply)+'</td><td>'+r+'</td><td>'+esc(s.qty==null?'':s.qty)+'</td><td>'+esc(s.expiry||'')+'</td></tr>')}
     ap='<p class="lab">APPENDIX · 별첨 1</p><h2 class="ap">입점 품목표</h2><p class="apnote">판매가와 공급가는 부가가치세 포함 금액이며, 갑과 을이 협의한 대로 적는다.</p>'+
-     '<table class="ap"><tr><th>번호</th><th style="width:22%">제품명 (SKU)</th><th style="width:15%">바코드</th><th>규격·용량</th><th>판매가 (원)</th><th>공급가 (원)</th><th>공급률</th><th>초도 수량</th><th>유통기한</th></tr>'+rows.join('')+'</table>'+
+     '<table class="ap"><tr><th>번호</th><th style="width:22%">제품명 (SKU)</th><th style="width:15%">바코드</th><th>규격·용량</th><th>판매가 (원)</th><th>공급가 (원)</th><th>공급률</th><th>초도 수량</th><th>유통기한</th></tr>'+rows.join('')+'</table>'+(sa.length?'<p class="apnote">'+(skus.length?'위 표와 함께 ':'')+'첨부한 품목표('+sa.length+'장)에 따른다.</p>':'')+
      ((c.templateId==='display'||c.templateId==='solo')?'<p class="lab" style="margin-top:18pt">APPENDIX · 별첨 2</p><h2 class="ap">'+t.tag+' 위치</h2><p class="apnote">규격: '+esc(v.size||'')+' &nbsp;·&nbsp; 위치: '+(v.place?esc(v.place):BL)+' &nbsp;·&nbsp; 도면이나 사진을 붙인다.</p>':'')}
   const who=T3?'갑, 을, 컨설팅사가':'갑과 을이';
   return '<div class="doc"><div class="brand"><b>EIGHT</b><span>'+t.eyebrow+'</span></div>'+
@@ -450,7 +451,7 @@ function docHTML(c,opt){opt=opt||{};fillVars(c);const blank=!!opt.blank,t=tplOf(
    '<p class="intro">'+(typeof t.intro==='function'?t.intro(o):t.intro)+'</p>'+
    '<div class="summary"><p class="lab">SUMMARY · 계약 요약</p><div class="smg">'+sum+'</div></div><p class="note">※ 요약은 이해를 돕기 위한 것이며, 조문과 다를 때에는 조문이 우선한다.</p>'+ah+
    '<div class="signpage"><p class="lab">SIGNATURE · 서명</p><p class="signintro">이 계약의 성립을 증명하기 위하여 계약서 '+(t.copies||2)+'통을 작성하고, '+who+' 서명 또는 기명날인한 뒤 각자 1통씩 보관한다.</p>'+
-   '<p class="date">'+date+'</p>'+sign+ap+'</div>'+atts.map((a,i)=>'<div class="attp"><p class="lab">APPENDIX · 별첨 '+(t.noSku?1:3)+(atts.length>1?' ('+(i+1)+'/'+atts.length+')':'')+'</p><h2 class="ap">EIGHT NEXT 견적서</h2><img src="'+D.files[a.id]+'" alt=""></div>').join('')+'</div>'}
+   '<p class="date">'+date+'</p>'+sign+ap+'</div>'+sa.map((a,i)=>'<div class="attp"><p class="lab">APPENDIX · 별첨 1 첨부'+(sa.length>1?' ('+(i+1)+'/'+sa.length+')':'')+'</p><h2 class="ap">입점 품목표</h2><img src="'+D.files[a.id]+'" alt=""></div>').join('')+atts.map((a,i)=>'<div class="attp"><p class="lab">APPENDIX · 별첨 '+(t.noSku?1:3)+(atts.length>1?' ('+(i+1)+'/'+atts.length+')':'')+'</p><h2 class="ap">EIGHT NEXT 견적서</h2><img src="'+D.files[a.id]+'" alt=""></div>').join('')+'</div>'}
 function printDoc(c,opt){document.getElementById('print-root').innerHTML=docHTML(c,opt);
   const old=document.title;const V=D.vendors.find(x=>x.id===c.vendorId);
   document.title=tplOf(c).name.replace(/\s*\(.*\)/,'')+' 계약서'+(opt.blank?' (초안)':(V?' - '+V.name:''));
@@ -494,7 +495,7 @@ function render(){
 function cGet(){if(!S.cid)return null;if(S.cd&&S.cd.id===S.cid)return S.cd;const o=D.contracts.find(x=>x.id===S.cid);if(!o)return null;S.cd=JSON.parse(JSON.stringify(o));return S.cd}
 function cOrig(){return S.cd&&D.contracts.find(x=>x.id===S.cd.id)}
 function cDirty(){if(!S.cd)return false;const o=cOrig();if(!o)return true;return JSON.stringify(S.cd)!==JSON.stringify(o)}
-function cAttIds(c){return new Set((c&&c.atts||[]).map(x=>x.id).concat(c&&c.taxInv||[]))}
+function cAttIds(c){return new Set((c&&c.atts||[]).map(x=>x.id).concat(c&&c.taxInv||[]).concat((c&&c.skuAtt||[]).map(x=>x.id)))}
 function cSave(){const d=S.cd;if(!d)return true;const o=cOrig();if(o){const now=cAttIds(d);cAttIds(o).forEach(id=>{if(!now.has(id)&&D.files)delete D.files[id]});D.contracts[D.contracts.indexOf(o)]=JSON.parse(JSON.stringify(d))}else D.contracts.push(JSON.parse(JSON.stringify(d)));save();return true}
 function cDiscard(){const d=S.cd;if(d){const o=cOrig(),keep=cAttIds(o);cAttIds(d).forEach(id=>{if(!keep.has(id)&&D.files)delete D.files[id]})}S.cd=null}
 function cLeave(){if(!S.cd)return true;if(!cDirty()){S.cd=null;return true}if(confirm('저장하지 않은 계약서 내용이 있습니다. 저장할까요?\n(취소를 누르면 고친 내용을 버립니다)'))cSave();else cDiscard();S.cd=null;return true}
@@ -535,7 +536,8 @@ function vEdit(){const c=cGet();if(!c){S.view='contracts';return vContracts()}fi
      fld('계약 체결일',inp('contractDate',c.contractDate,'date'))+fld(t.startLabel||(t.noSku?'대관 시작일':'계약 시작일'),inp('startDate',c.startDate,'date'))+
      fld('상태','<select data-f="status">'+sopt+'</select>')+(c.vars.rentEnd!==undefined?fld('대관 종료일',inp('vars.rentEnd',c.vars.rentEnd,'date')):fld(c.endEdit?'종료일 (직접 수정)':'종료일 (자동 계산)','<div class="endrow"><input id="endv" type="date" '+(c.endEdit?'data-f="endManual"':'disabled')+' value="'+endOf(c)+'"><button class="btn sm" data-a="endEdit">'+(c.endEdit?'자동 계산으로':'수정')+'</button></div>'))+
    '</div><p class="hint" style="margin:12px 0 0">업체가 목록에 없으면 <a href="#" data-a="nav" data-v="vendors">업체 메뉴</a>에서 먼저 등록하세요.</p></div>'+
-   (t.noSku?'':'<div class="card"><h2><span class="dot"></span>SKU 관리</h2><p class="hint">판매가와 공급가는 VAT 포함 금액입니다. 공급률이 상한('+esc(c.vars.rate)+'%)을 넘으면 빨갛게 표시됩니다.</p><div id="skuwrap">'+skuTable(c)+'</div><button class="btn sm" data-a="addSku" style="margin-top:10px">+ SKU 추가</button></div>')+
+   (t.noSku?'':'<div class="card"><h2><span class="dot"></span>SKU 관리</h2><p class="hint">판매가와 공급가는 VAT 포함 금액입니다. 공급률이 상한('+esc(c.vars.rate)+'%)을 넘으면 빨갛게 표시됩니다.</p><div id="skuwrap">'+skuTable(c)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" data-a="addSku">+ SKU 추가</button><label class="btn sm">엑셀·CSV·PDF로 불러오기<input type="file" accept=".xlsx,.xls,.csv,application/pdf" data-skuimport="1" hidden></label><label class="btn sm">품목표 파일 첨부 (이미지·PDF)<input type="file" accept="image/*,application/pdf" multiple data-skufile="1" hidden></label></div>'+
+     '<div id="skucard" tabindex="0" style="margin-top:12px;border:1.5px dashed var(--line,#d8d2c4);border-radius:12px;padding:12px;outline:none"><div id="skuattwrap">'+skuAttList(c)+'</div></div></div>')+
    (t.attach?'<div class="card" id="attcard"><h2><span class="dot"></span>견적서 첨부</h2><p class="hint">EIGHT NEXT 견적서를 이미지나 PDF로 올리거나, 캡처한 뒤 이 화면에서 Ctrl+V로 붙여넣으세요. 파일을 끌어다 놓아도 됩니다. 계약서 맨 뒤에 별첨으로 인쇄됩니다(초안 출력에는 나오지 않습니다). 금액은 견적서의 공급가 합계에 맞춰 아래 "'+(t.feeKey||'진열비')+'" 칸을 고쳐 주세요.</p><div id="attwrap">'+attList(c)+'</div><label class="btn sm" style="display:inline-block;margin-top:10px">파일 올리기<input type="file" accept="image/*,application/pdf" multiple data-att="1" hidden></label></div>':'')+
    '<div class="card"><h2><span class="dot"></span>계약 조건</h2><p class="hint">비워 두면 계약서에 빈칸(밑줄)으로 인쇄됩니다.</p><div class="grid g3">'+vf+'</div></div>'+
    '<div class="card"><h2><span class="dot"></span>특약 · 메모</h2><div class="grid">'+fld('특약 사항 (한 줄에 한 항, 계약서 마지막 조항으로 인쇄)','<textarea data-f="special">'+esc(c.special)+'</textarea>','full')+fld('내부 메모 (인쇄되지 않음)','<textarea data-f="memo">'+esc(c.memo)+'</textarea>','full')+'</div></div>'+
@@ -544,6 +546,50 @@ function vEdit(){const c=cGet();if(!c){S.view='contracts';return vContracts()}fi
    '<div class="pv" id="pv"><div class="paper" id="paper">'+docHTML(c,{seal:S.seal})+'</div></div></div></div>'}
 function attList(c){const a=(c.atts||[]).filter(x=>D.files&&D.files[x.id]);if(!a.length)return '<p class="hint" style="margin:0">첨부한 견적서가 없습니다.</p>';
   return '<div class="atts">'+a.map((x,i)=>'<div class="attt"><img src="'+D.files[x.id]+'" alt=""><span>'+(i+1)+'</span><button class="x" data-a="delAtt" data-id="'+x.id+'" title="삭제">×</button></div>').join('')+'</div>'}
+function skuAttList(c){const a=(c.skuAtt||[]).filter(x=>D.files&&D.files[x.id]);
+  return '<p class="hint" style="margin:0 0 '+(a.length?'8px':'0')+'"><b>품목표 첨부</b> · 업체가 보낸 품목표 이미지·PDF를 그대로 붙일 수 있습니다. 이 칸을 클릭하고 Ctrl+V로 붙여넣어도 됩니다. 계약서 별첨 1(입점 품목표) 뒤에 인쇄됩니다.</p>'+
+   (a.length?'<div class="atts">'+a.map((x,i)=>'<div class="attt"><img src="'+D.files[x.id]+'" alt="" data-a="taxView" data-id="'+x.id+'" style="cursor:zoom-in"><span>'+(i+1)+'</span><button class="x" data-a="skuAttDel" data-id="'+x.id+'" title="삭제">×</button></div>').join('')+'</div>':'')}
+function skuAttRefresh(){const c=cGet(),w=document.getElementById('skuattwrap');if(c&&w)w.innerHTML=skuAttList(c);refreshPreview()}
+async function skuAttAdd(files){const c=cGet();if(!c)return;let n=0;
+  for(const f of files){const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');if(!pdf&&!/^image\//.test(f.type||''))continue;
+    try{if(pdf)toast('PDF를 읽는 중입니다…');const pages=pdf?await pdfOf(f):await imgOf(f);pages.forEach(r=>{const id=uid();D.files=D.files||{};D.files[id]=r.src;c.skuAtt=(c.skuAtt||[]).concat({id,w:r.w,h:r.h});n++})}
+    catch(e){toast('파일을 읽지 못했습니다.')}}
+  if(n){skuAttRefresh();toast('품목표 '+n+'장을 첨부했습니다. 저장을 눌러야 반영됩니다.')}}
+/* 엑셀·CSV·PDF → SKU 자동 등록 */
+const SKU_COLS={name:/제품명|상품명|품명|품목명|품목|제품|상품|name/i,barcode:/바코드|barcode|ean|jan/i,spec:/규격|용량|사이즈|중량|spec|size/i,price:/판매가|소비자가|정가|권장가|소매가|retail/i,supply:/공급가|납품가|공급단가|매입가|도매가/i,qty:/초도|수량|입고|qty/i,expiry:/유통기한|사용기한|만료|exp/i};
+function skuMapHeader(row){const m={};row.forEach((h,i)=>{const t=String(h==null?'':h).replace(/\s/g,'');if(!t)return;for(const k of Object.keys(SKU_COLS)){if(m[k]==null&&SKU_COLS[k].test(t)){if(k==='name'&&/코드|번호/.test(t))continue;m[k]=i;break}}});return m}
+function skuNum(x){if(x==null||x==='')return '';const n=Number(String(x).replace(/[^0-9.\-]/g,''));return isFinite(n)&&String(x).match(/\d/)?Math.round(n):''}
+function skuExp(x){if(x==null||x==='')return '';if(typeof x==='number'&&x>20000&&x<80000){const d=new Date(Math.round((x-25569)*864e5));return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')}
+  const m=String(x).match(/(20\d{2})\D{0,3}(\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0'):String(x)}
+function skuFromRows(rows){let hi=-1,map=null;for(let i=0;i<Math.min(rows.length,20);i++){const m=skuMapHeader(rows[i]||[]);if(m.name!=null&&Object.keys(m).length>=2){hi=i;map=m;break}}
+  if(!map)return null;const out=[];
+  for(const r of rows.slice(hi+1)){if(!r)continue;const g=k=>map[k]==null?'':r[map[k]];const name=String(g('name')||'').trim();if(!name||/합계|총계|소계/.test(name))continue;
+    let bc=g('barcode');bc=typeof bc==='number'?String(Math.round(bc)):String(bc||'').trim();
+    out.push({id:uid(),name,barcode:bc,spec:String(g('spec')||'').trim(),price:skuNum(g('price')),supply:skuNum(g('supply')),qty:skuNum(g('qty')),expiry:skuExp(g('expiry'))})}
+  return out}
+function loadXlsx(){return new Promise((res,rej)=>{if(window.XLSX)return res(window.XLSX);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>window.XLSX?res(window.XLSX):rej(new Error('xlsx'));sc.onerror=()=>rej(new Error('xlsx'));document.head.appendChild(sc)})}
+async function pdfRows(file){const lib=await loadPdfJs();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const rows=[];
+  for(let pn=1;pn<=Math.min(doc.numPages,10);pn++){const pg=await doc.getPage(pn);const tc=await pg.getTextContent();const lines={};
+    tc.items.forEach(it=>{const t=String(it.str||'').trim();if(!t)return;const y=Math.round(it.transform[5]/3);(lines[y]=lines[y]||[]).push({x:it.transform[4],t})});
+    Object.keys(lines).map(Number).sort((a,b)=>b-a).forEach(y=>rows.push(lines[y].sort((a,b)=>a.x-b.x)))}
+  let hi=-1,cols=null;for(let i=0;i<rows.length;i++){const m=skuMapHeader(rows[i].map(c=>c.t));if(m.name!=null&&Object.keys(m).length>=2){hi=i;cols=Object.keys(m).map(k=>({k,x:rows[i][m[k]].x}));break}}
+  if(!cols)return null;cols.sort((a,b)=>a.x-b.x);
+  return [cols.map(c=>c.k)].concat(rows.slice(hi+1).map(r=>{const o=cols.map(()=>'');r.forEach(c=>{let bi=0,bd=1e9;cols.forEach((h,j)=>{const d=Math.abs(h.x-c.x);if(c.x>=h.x-15&&d<bd){bd=d;bi=j}});o[bi]=o[bi]?o[bi]+' '+c.t:c.t});return o}))}
+async function skuImport(file){const c=cGet();if(!c)return;let rows=null;
+  try{if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){toast('PDF에서 품목을 찾는 중입니다…');const r=await pdfRows(file);rows=r?[r[0].map(k=>({name:'제품명',barcode:'바코드',spec:'규격',price:'판매가',supply:'공급가',qty:'초도',expiry:'유통기한'}[k]))].concat(r.slice(1)):null}
+    else{toast('파일을 읽는 중입니다…');const X=await loadXlsx();const wb=X.read(await file.arrayBuffer(),{type:'array'});
+      for(const sn of wb.SheetNames){const r=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});if(skuFromRows(r)&&skuFromRows(r).length){rows=r;break}}}}
+  catch(e){console.error(e);toast('파일을 읽지 못했습니다. 인터넷 연결을 확인해 주세요.');return}
+  const list=rows&&skuFromRows(rows);
+  if(!list||!list.length){toast(/\.pdf$/i.test(file.name)?'PDF에서 품목표를 찾지 못했습니다. 스캔 이미지 PDF는 읽을 수 없어 "품목표 파일 첨부"로 붙여 주세요.':'제품명 열이 있는 표를 찾지 못했습니다. 첫 줄에 "제품명·바코드·판매가" 같은 제목이 있는지 확인해 주세요.');return}
+  const empty=(c.skus||[]).filter(x=>!x.name&&!x.barcode);const keep=(c.skus||[]).filter(x=>x.name||x.barcode);
+  if(keep.length&&!confirm('품목 '+list.length+'개를 찾았습니다. 지금 있는 '+keep.length+'개 뒤에 이어서 넣을까요?\n(취소를 누르면 넣지 않습니다)'))return;
+  c.skus=keep.concat(list);render();toast('품목 '+list.length+'개를 넣었습니다. 내용을 확인하고 저장을 눌러 주세요.')}
+const inSkuCard=el=>!!(el&&el.closest&&el.closest('#skucard'));
+document.addEventListener('change',e=>{const d=e.target.dataset||{};if(d.skufile){skuAttAdd([...e.target.files]);e.target.value=''}else if(d.skuimport){const f=e.target.files[0];e.target.value='';if(f)skuImport(f)}});
+document.addEventListener('paste',e=>{if(S.view!=='edit'||!inSkuCard(document.activeElement))return;const fl=[...((e.clipboardData||{}).items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);if(!fl.length)return;e.preventDefault();e.stopImmediatePropagation();skuAttAdd(fl)},true);
+document.addEventListener('dragover',e=>{if(S.view==='edit'&&inSkuCard(e.target))e.preventDefault()},true);
+document.addEventListener('drop',e=>{if(S.view!=='edit'||!inSkuCard(e.target)||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();e.stopImmediatePropagation();const fs=[...e.dataTransfer.files];const xl=fs.find(f=>/\.(xlsx|xls|csv)$/i.test(f.name));if(xl)skuImport(xl);else skuAttAdd(fs)},true);
 function taxList(c){const a=(c.taxInv||[]).filter(id=>D.files&&D.files[id]);
   return '<div class="vdh" style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><p class="hint" style="margin:0;flex:1">발행한 세금계산서를 이미지·PDF로 올리세요. 이 칸을 클릭하고 Ctrl+V로 붙여넣거나 끌어다 놓아도 됩니다. 저장을 눌러야 반영됩니다.</p><label class="btn sm">파일 선택<input type="file" accept="image/*,application/pdf" multiple data-taxfile="1" hidden></label></div>'+
    (a.length?'<div class="atts">'+a.map((id,i)=>'<div class="attt"><img src="'+D.files[id]+'" alt="" data-a="taxView" data-id="'+id+'" style="cursor:zoom-in"><span>'+(i+1)+'</span><button class="x" data-a="taxDel" data-id="'+id+'" title="삭제">×</button></div>').join('')+'</div>':'<p class="hint" style="margin:0">아직 첨부한 세금계산서가 없습니다.</p>')}
@@ -711,7 +757,7 @@ app.addEventListener('click',e=>{if(e.target.closest('[data-cstat]'))return;cons
   else if(a==='open'){S.cd=null;S.cid=el.dataset.id;S.view='edit';render();window.scrollTo(0,0)}
   else if(a==='endEdit'){if(c.endEdit){c.endEdit=false}else{c.endEdit=true;c.endManual=c.endManual||autoEnd(c)}save();render();const ev=document.getElementById('endv');if(ev&&c.endEdit)ev.focus()}
   else if(a==='delAtt'){c.atts=(c.atts||[]).filter(x=>x.id!==el.dataset.id);attRefresh(c)}
-  else if(a==='delC'){if(confirm('이 계약서를 삭제할까요? 되돌릴 수 없습니다.')){(c.atts||[]).forEach(x=>{if(D.files)delete D.files[x.id]});(c.taxInv||[]).forEach(id=>{if(D.files)delete D.files[id]});D.contracts=D.contracts.filter(x=>x.id!==S.cid);S.cd=null;save();S.view='contracts';S.cid=null;render()}}
+  else if(a==='delC'){if(confirm('이 계약서를 삭제할까요? 되돌릴 수 없습니다.')){(c.atts||[]).forEach(x=>{if(D.files)delete D.files[x.id]});(c.taxInv||[]).forEach(id=>{if(D.files)delete D.files[id]});(c.skuAtt||[]).forEach(x=>{if(D.files)delete D.files[x.id]});D.contracts=D.contracts.filter(x=>x.id!==S.cid);S.cd=null;save();S.view='contracts';S.cid=null;render()}}
   else if(a==='addSku'){c.skus.push({id:uid(),name:'',barcode:'',spec:'',price:'',supply:'',qty:'',expiry:''});save();document.getElementById('skuwrap').innerHTML=skuTable(c);refreshPreview();
     const ins=document.querySelectorAll('#skuwrap input[data-k=name]');ins[ins.length-1].focus()}
   else if(a==='delSku'){c.skus.splice(Number(el.dataset.i),1);save();document.getElementById('skuwrap').innerHTML=skuTable(c);refreshPreview()}
@@ -728,6 +774,7 @@ app.addEventListener('click',e=>{if(e.target.closest('[data-cstat]'))return;cons
   else if(a==='taxView'){vDocView(el.dataset.id)}
   else if(a==='cSort'){const k=el.dataset.k;CSORT=CSORT.k===k?{k,d:-CSORT.d}:{k,d:(k==='upd'||k==='cd'||k==='n')?-1:1};const w=document.getElementById('ctbl');if(w)w.innerHTML=cTable();else render()}
   else if(a==='vSort'){const k=el.dataset.k;VSORT=VSORT.k===k?{k,d:-VSORT.d}:{k,d:k==='n'?-1:1};render()}
+  else if(a==='skuAttDel'){const c=cGet();if(c){c.skuAtt=(c.skuAtt||[]).filter(x=>x.id!==el.dataset.id);skuAttRefresh()}}
   else if(a==='taxDel'){const c=cGet();if(c){c.taxInv=(c.taxInv||[]).filter(x=>x!==el.dataset.id);taxRefresh()}}
   else if(a==='upMake'){upMake()}
   else if(a==='upCopy'){upCopy()}
