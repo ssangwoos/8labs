@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>EIGHT 입점 서류 제출</title>
+<style>
+  :root{--ink:#1f2a12;--sub:#6f6a5c;--line:#e3ddd0;--bg:#f6f2e9;--acc:#ff5a1f;--dk:#2f3d17}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;line-height:1.5}
+  .wrap{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+  .brand{font-weight:900;letter-spacing:.08em;font-size:22px;color:var(--dk)}
+  .brand small{display:block;font-size:11px;letter-spacing:.3em;color:var(--sub);font-weight:700}
+  h1{font-size:22px;margin:22px 0 4px}
+  .muted{color:var(--sub);font-size:14px}
+  .card{background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px}
+  label.l{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+  input[type=email],textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff;font-family:inherit}
+  textarea{min-height:70px;resize:vertical}
+  .doc{border:1.5px dashed var(--line);border-radius:14px;padding:14px;background:#fffdf8;outline:none;margin-top:12px}
+  .doc.on,.doc:focus{border-color:var(--acc);background:#fff7f0}
+  .doc .h{display:flex;align-items:center;gap:8px}
+  .doc .h b{flex:1;font-size:15px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 16px;border-radius:999px;border:1.5px solid var(--dk);background:#fff;color:var(--dk);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn.pri{background:var(--dk);color:#fff}
+  .btn[disabled]{opacity:.5;cursor:default}
+  .th{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .th div{position:relative;width:92px;height:122px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .th img{width:100%;height:100%;object-fit:cover;object-position:top;cursor:zoom-in}
+  .th button{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;cursor:pointer}
+  .hint{font-size:13px;color:var(--sub);margin:8px 0 0}
+  .ok{background:#eef6e4;border:1px solid #cfe3b5;color:#2f5a12;border-radius:12px;padding:12px 14px;font-weight:700;margin-top:16px}
+  .err{background:#fff1ec;border:1px solid #ffc9b5;color:#a3330b;border-radius:12px;padding:14px;font-weight:700}
+  .foot{display:flex;justify-content:flex-end;margin-top:18px}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
+  #toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">EIGHT<small>DOCUMENTS</small></div>
+  <div id="app"><p class="muted" style="margin-top:30px">불러오는 중…</p></div>
+</div>
+<div id="toast"></div>
+<script type="module">
+const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
+const CFG={apiKey:"AIzaSyD1LHBaYbxaHfZTOQwZrYqDoNNcJkq-Z_8",authDomain:"promptmarket-c3c3a.firebaseapp.com",projectId:"promptmarket-c3c3a",storageBucket:"promptmarket-c3c3a.firebasestorage.app",messagingSenderId:"235384803267",appId:"1:235384803267:web:ae44b6158c6ce31ebe3776"};
+const KIND={docBiz:'사업자등록증',docBank:'통장사본'};
+const K=(new URLSearchParams(location.search).get('k')||location.hash.slice(1)||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40);
+const app=document.getElementById('app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+let fs,db,LINK=null,SUB=null,FILES=[],SLOT='',busy=false;
+
+function toJpeg(src,w,h){const m=1400,sc=Math.min(1,m/w);let cv=document.createElement('canvas');cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(src,0,0,cv.width,cv.height);
+  let q=0.86,u=cv.toDataURL('image/jpeg',q);while(u.length>850000&&q>0.4){q-=0.12;u=cv.toDataURL('image/jpeg',q)}
+  while(u.length>850000&&cv.width>500){const c2=document.createElement('canvas');c2.width=Math.round(cv.width*0.8);c2.height=Math.round(cv.height*0.8);c2.getContext('2d').drawImage(cv,0,0,c2.width,c2.height);cv=c2;u=cv.toDataURL('image/jpeg',0.6)}
+  return u}
+function imgOf(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const r=toJpeg(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(u);res([r])};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function loadPdfJs(){return new Promise((res,rej)=>{if(window.pdfjsLib)return res(window.pdfjsLib);const sc=document.createElement('script');sc.src=PDFJS+'pdf.min.js';sc.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';res(window.pdfjsLib)};sc.onerror=()=>rej(new Error('pdfjs'));document.head.appendChild(sc)})}
+async function pdfOf(file){const lib=await loadPdfJs();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const out=[];
+  for(let i=1;i<=Math.min(doc.numPages,4);i++){const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:1400/v0.width});const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+    await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;out.push(toJpeg(cv,cv.width,cv.height))}
+  return out}
+
+function view(){
+  const sent=SUB&&SUB.at&&SUB.at.toDate?SUB.at.toDate():null;
+  app.innerHTML=`<h1>${esc(LINK.label||'입점 업체')} 서류 제출</h1>
+  <p class="muted">에이트성수 입점 계약에 필요한 서류를 올려 주세요. 이 페이지는 링크를 받은 분만 볼 수 있어요.</p>
+  ${sent?`<div class="ok">제출됨 · ${sent.toLocaleString('ko-KR')} — 고칠 내용이 있으면 다시 올리고 "제출"을 눌러 주세요.</div>`:''}
+  <div class="card">
+    <label class="l" for="tax">세금계산서 받을 이메일</label>
+    <input id="tax" type="email" maxlength="190" placeholder="tax@company.com" value="${esc(SUB&&SUB.taxEmail||'')}">
+    ${Object.keys(KIND).map(k=>{const L=FILES.filter(f=>f.kind===k);return `<div class="doc${SLOT===k?' on':''}" tabindex="0" data-slot="${k}"><div class="h"><b>${KIND[k]}</b><label class="btn">파일 선택<input type="file" accept="image/*,application/pdf" multiple data-file="${k}" hidden></label></div>
+      ${L.length?`<div class="th">${L.map(f=>`<div><img src="${f.d}" data-view="${f.id}" alt=""><button data-del="${f.id}" title="삭제">×</button></div>`).join('')}</div>`:`<p class="hint">사진·스캔 이미지나 PDF를 올려 주세요. PC에서는 이 칸을 누르고 Ctrl+V로 붙여넣어도 돼요.</p>`}</div>`}).join('')}
+    <div style="margin-top:14px"><label class="l" for="memo">전달할 말 (선택)</label><textarea id="memo" maxlength="500">${esc(SUB&&SUB.memo||'')}</textarea></div>
+    <div class="foot"><button class="btn pri" id="go">제출</button></div>
+  </div>`;
+}
+async function loadFiles(){const sn=await fs.getDocs(fs.collection(db,'ct_vendor_submits',K,'files'));FILES=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.n||'').localeCompare(String(b.n||'')))}
+async function addFiles(kind,files){if(busy)return;busy=true;let n=0;
+  for(const f of files){const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');if(!pdf&&!/^image\//.test(f.type||''))continue;
+    try{toast(pdf?'PDF를 읽는 중이에요…':'올리는 중이에요…');const pages=pdf?await pdfOf(f):await imgOf(f);
+      for(const d of pages){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);await fs.setDoc(fs.doc(db,'ct_vendor_submits',K,'files',id),{kind,d,n:new Date().toISOString(),at:fs.serverTimestamp()});FILES.push({id,kind,d});n++}}
+    catch(e){console.error(e);toast('파일을 올리지 못했어요. 이미지로 다시 올려 주세요.')}}
+  busy=false;SLOT=kind;keep();view();if(n)toast(KIND[kind]+' '+n+'장을 올렸어요. 마지막에 "제출"을 눌러 주세요.')}
+function keep(){const t=document.getElementById('tax'),m=document.getElementById('memo');SUB=Object.assign({},SUB||{},{taxEmail:t?t.value:(SUB&&SUB.taxEmail),memo:m?m.value:(SUB&&SUB.memo)})}
+async function submit(){keep();const tax=String(SUB.taxEmail||'').trim();
+  if(tax&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tax)){toast('이메일 주소를 확인해 주세요');return}
+  if(!tax&&!FILES.length){toast('이메일이나 서류를 하나 이상 넣어 주세요');return}
+  const b=document.getElementById('go');b.disabled=true;
+  try{await fs.setDoc(fs.doc(db,'ct_vendor_submits',K),{taxEmail:tax,memo:String(SUB.memo||'').slice(0,500),status:'new',at:fs.serverTimestamp()});
+    const s=await fs.getDoc(fs.doc(db,'ct_vendor_submits',K));SUB=s.data();view();toast('제출했어요. 감사합니다!');window.scrollTo({top:0,behavior:'smooth'})}
+  catch(e){console.error(e);b.disabled=false;toast('제출하지 못했어요. 잠시 뒤 다시 해 주세요.')}}
+
+document.addEventListener('click',async e=>{const t=e.target;
+  if(t.id==='go')return submit();
+  if(t.dataset.view){const f=FILES.find(x=>x.id===t.dataset.view);if(!f)return;const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9;cursor:zoom-out';ov.innerHTML='<img src="'+f.d+'" style="max-width:100%;max-height:100%;background:#fff;border-radius:6px">';ov.onclick=()=>ov.remove();document.body.appendChild(ov);return}
+  if(t.dataset.del){if(!confirm('이 파일을 지울까요?'))return;keep();try{await fs.deleteDoc(fs.doc(db,'ct_vendor_submits',K,'files',t.dataset.del));FILES=FILES.filter(x=>x.id!==t.dataset.del);view()}catch(err){toast('지우지 못했어요')}}});
+document.addEventListener('focusin',e=>{const z=e.target.closest&&e.target.closest('[data-slot]');if(z){SLOT=z.dataset.slot;document.querySelectorAll('.doc').forEach(x=>x.classList.toggle('on',x===z))}});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.file;if(k){keep();addFiles(k,[...e.target.files]);e.target.value=''}});
+document.addEventListener('paste',e=>{if(!LINK)return;const fl=[...((e.clipboardData||{}).items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);if(!fl.length)return;
+  let k=SLOT||(!FILES.some(f=>f.kind==='docBiz')?'docBiz':!FILES.some(f=>f.kind==='docBank')?'docBank':'');if(!k){toast('넣을 칸을 먼저 눌러 주세요');return}e.preventDefault();keep();addFiles(k,fl)});
+document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('[data-slot]'))e.preventDefault()});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('[data-slot]');if(!z||!e.dataTransfer.files.length)return;e.preventDefault();keep();addFiles(z.dataset.slot,[...e.dataTransfer.files])});
+
+(async()=>{
+  if(K.length<16){app.innerHTML='<div class="err" style="margin-top:30px">링크가 올바르지 않아요. 받은 링크를 그대로 열어 주세요.</div>';return}
+  try{const m=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-firestore.js')]);fs=m[1];db=fs.getFirestore(m[0].initializeApp(CFG,'up'));
+    const l=await fs.getDoc(fs.doc(db,'ct_vendor_links',K));
+    if(!l.exists()){app.innerHTML='<div class="err" style="margin-top:30px">이 링크는 더 이상 쓸 수 없어요. 담당자에게 새 링크를 요청해 주세요.</div>';return}
+    LINK=l.data();const s=await fs.getDoc(fs.doc(db,'ct_vendor_submits',K));SUB=s.exists()?s.data():null;await loadFiles();view();
+  }catch(e){console.error(e);app.innerHTML='<div class="err" style="margin-top:30px">불러오지 못했어요. 링크를 다시 열거나 잠시 뒤 시도해 주세요.</div>'}
+})();
+</script>
+</body>
+</html>

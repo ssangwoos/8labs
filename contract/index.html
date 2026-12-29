@@ -59,6 +59,7 @@ table.list tr.row:hover td{background:var(--n1);cursor:pointer}
 .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .fld{display:flex;flex-direction:column;gap:4px;min-width:0}
 .fld.full{grid-column:1/-1}
+.vupbox{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line,#e3ddd0);border-radius:12px;padding:12px;background:#fbf8f0}.vupl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.vupl input{flex:1;min-width:240px}
 .vdocs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vdoc{border:1.5px dashed var(--line,#d8d2c4);border-radius:12px;padding:12px;background:#fffdf8;outline:none}.vdoc.on,.vdoc:focus{border-color:#ff5a1f;background:#fff7f0}.vdoc .vdh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.vdoc .vdh .sp{flex:1}.vdoc .attt img{cursor:zoom-in}@media(max-width:700px){.vdocs{grid-template-columns:1fr}}
 .atts{display:flex;gap:10px;flex-wrap:wrap}.attt{position:relative;width:96px;height:128px;border:1px solid var(--line,#ddd);border-radius:8px;overflow:hidden;background:#fff}.attt img{width:100%;height:100%;object-fit:cover;object-position:top}.attt span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:9px;padding:1px 7px}.attt .x{position:absolute;right:4px;top:4px;background:#fff;border:1px solid #ccc;border-radius:50%;width:22px;height:22px;line-height:18px;cursor:pointer}
 .endrow{display:flex;gap:8px;align-items:center}.endrow input{flex:1;min-width:0}.endrow .btn{flex:none;white-space:nowrap}
@@ -211,11 +212,13 @@ async function push(){if(!role||!FB)return;if(pushing){again=true;return}pushing
   pushing=false;if(again){again=false;return push()}
   cloudState=ok?'ok':'err';syncUI();if(!ok)toast('저장하지 못했습니다. 인터넷 연결을 확인해 주세요.')}
 function stopAll(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];loaded={};USERLIST=[];SYNC={parties:{},vendors:{},contracts:{},settings:'',files:{}};D={version:1,parties:[],vendors:[],contracts:[],settings:{},files:{}};booted=false}
-function afterRemote(){if(!allLoaded())return;norm();if(D.parties.length&&!D.parties.some(p=>p.id==='eight-labs')){D.parties.push({id:'eight-labs',name:'(주)에이트랩스',role:'운영사',ceo:'',bizno:'',addr:'',contact:'',account:'',seal:''});save()}cloudState=cloudState==='saving'?'saving':'ok';
+function afterRemote(){if(!allLoaded())return;Object.keys(UPSUB).forEach(k=>{if(UPSUB[k].status==='new')upApply(k)});norm();if(D.parties.length&&!D.parties.some(p=>p.id==='eight-labs')){D.parties.push({id:'eight-labs',name:'(주)에이트랩스',role:'운영사',ceo:'',bizno:'',addr:'',contact:'',account:'',seal:''});save()}cloudState=cloudState==='saving'?'saving':'ok';
   if(!booted){booted=true;render();return}
   const ae=document.activeElement;if(ae&&app.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){refreshPreview();syncUI();return}
   render()}
-function listen(){Object.keys(COLS).forEach(k=>{unsubs.push(FB.fs.onSnapshot(FB.fs.collection(FB.db,COLS[k]),sn=>{
+function listen(){unsubs.push(FB.fs.onSnapshot(FB.fs.collection(FB.db,'ct_vendor_submits'),sn=>{UPSUB={};sn.docs.forEach(d=>{UPSUB[d.id]=d.data()});
+    if(allLoaded())sn.docs.forEach(d=>{if(d.data().status==='new')upApply(d.id)});upRefresh()},e=>console.warn('vendor submits',e&&e.code)));
+Object.keys(COLS).forEach(k=>{unsubs.push(FB.fs.onSnapshot(FB.fs.collection(FB.db,COLS[k]),sn=>{
       sn.docChanges().forEach(ch=>{const id=ch.doc.id;
         if(ch.type==='removed'){if(SYNC[k][id]!==undefined){delete SYNC[k][id];D[k]=D[k].filter(x=>x.id!==id)}return}
         const j=ch.doc.data().j;if(typeof j!=='string'||SYNC[k][id]===j)return;let o=null;try{o=JSON.parse(j)}catch(e){return}
@@ -607,11 +610,40 @@ document.addEventListener('paste',e=>{if(S.view!=='vendors'||!vDraft()||!documen
   if(!k){toast('넣을 칸(사업자등록증·통장사본)을 먼저 클릭하세요');return}e.preventDefault();vAddDocs(k,fs)});
 document.addEventListener('dragover',e=>{if(S.view==='vendors'&&e.target.closest&&e.target.closest('[data-vslot]'))e.preventDefault()});
 document.addEventListener('drop',e=>{const z=S.view==='vendors'&&e.target.closest&&e.target.closest('[data-vslot]');if(!z||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();vAddDocs(z.dataset.vslot,[...e.dataTransfer.files])});
+const UPURL=k=>location.origin+'/contract/up.html?k='+k;let UPSUB={};
+function vUpHTML(v){const k=v.upKey,sub=k&&UPSUB[k];
+  const st=sub?('<span class="hint" style="margin:0">'+(sub.status==='new'?'새로 제출됨 — 반영 중…':'업체 제출 반영됨')+(sub.at&&sub.at.toDate?' · '+sub.at.toDate().toLocaleString('ko-KR'):'')+'</span>'):(k?'<span class="hint" style="margin:0">아직 업체가 제출하지 않았습니다</span>':'');
+  return '<div class="vupbox"><b>업체 서류 요청 링크</b><span class="hint" style="margin:0">사업자등록증·통장사본·세금계산서 이메일을 업체가 직접 올리면 여기로 들어옵니다</span>'+
+   (k?'<div class="vupl"><input readonly value="'+esc(UPURL(k))+'" onclick="this.select()"><button class="btn sm" data-a="upCopy">복사</button><button class="btn del sm" data-a="upOff">링크 끊기</button></div>'+st
+     :'<div class="vupl"><button class="btn sm pri" data-a="upMake">링크 만들기</button></div>')+'</div>'}
+function upKeyNew(){const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(x=>'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[x%57]).join('')}
+async function upMake(){const v=D.vendors.find(x=>x.id===S.vid);if(!v||!FB)return;const k=upKeyNew();
+  try{await FB.fs.setDoc(FB.fs.doc(FB.db,'ct_vendor_links',k),{vid:v.id,label:String(v.brand||v.name||'').slice(0,80),applied:[],createdAt:FB.fs.serverTimestamp(),by:user.email});
+    v.upKey=k;if(S.vd&&S.vd.id===v.id)S.vd.upKey=k;save();upRefresh();upCopy()}catch(e){console.error(e);toast('링크를 만들지 못했습니다. (Firebase 규칙을 확인해 주세요)')}}
+async function upOff(){const v=D.vendors.find(x=>x.id===S.vid);if(!v||!v.upKey)return;if(!confirm('이 링크를 끊을까요? 업체가 더 이상 열 수 없게 됩니다. (이미 들어온 서류는 그대로 남습니다)'))return;
+  try{await FB.fs.deleteDoc(FB.fs.doc(FB.db,'ct_vendor_links',v.upKey))}catch(e){}delete v.upKey;if(S.vd&&S.vd.id===v.id)delete S.vd.upKey;save();upRefresh()}
+function upCopy(){const v=D.vendors.find(x=>x.id===S.vid);if(!v||!v.upKey)return;const u=UPURL(v.upKey);
+  const t=(v.brand||v.name||'')+' 담당자님, 에이트성수 입점 서류 제출 링크입니다.\n사업자등록증·통장사본·세금계산서 받을 이메일을 올려 주세요.\n'+u;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('안내 문구와 링크를 복사했습니다'),()=>toast('주소를 길게 눌러 복사해 주세요'))}
+function upRefresh(){const w=document.getElementById('vup'),v=vCur();if(w&&v)w.innerHTML=vUpHTML(v)}
+async function upApply(k){const fs=FB.fs,db=FB.db;const sref=fs.doc(db,'ct_vendor_submits',k),lref=fs.doc(db,'ct_vendor_links',k);
+  let sub=null,link=null;
+  try{await fs.runTransaction(db,async tr=>{const a=await tr.get(sref),b=await tr.get(lref);if(!a.exists()||a.data().status!=='new'||!b.exists())throw new Error('skip');sub=a.data();link=b.data();tr.update(sref,{status:'applied',appliedAt:fs.serverTimestamp()})})}catch(e){return}
+  const v=D.vendors.find(x=>x.id===link.vid);if(!v)return;const dr=S.vd&&S.vd.id===v.id?S.vd:null;
+  const fsn=await fs.getDocs(fs.collection(db,'ct_vendor_submits',k,'files'));const done=new Set(link.applied||[]);let n=0;
+  fsn.docs.forEach(d=>{if(done.has(d.id))return;const f=d.data();if(!VDOC[f.kind]||typeof f.d!=='string')return;const id=uid();D.files=D.files||{};D.files[id]=f.d;
+    v[f.kind]=(v[f.kind]||[]).concat(id);if(dr)dr[f.kind]=(dr[f.kind]||[]).concat(id);done.add(d.id);n++});
+  if(sub.taxEmail){v.taxEmail=sub.taxEmail;if(dr)dr.taxEmail=sub.taxEmail}
+  if(sub.memo&&!String(v.memo||'').includes(sub.memo)){const m=(v.memo?v.memo+'\n':'')+'[업체 제출] '+sub.memo;v.memo=m;if(dr)dr.memo=m}
+  save();try{await fs.updateDoc(lref,{applied:[...done],appliedAt:fs.serverTimestamp()})}catch(e){}
+  toast((v.brand||v.name)+' — 업체가 올린 서류'+(n?' '+n+'장':'')+(sub.taxEmail?' · 계산서 이메일':'')+'을 반영했습니다');
+  if(S.view==='vendors'&&S.vid===v.id){vDocsRefresh();const t=document.querySelector('[data-f="v.taxEmail"]');if(t&&sub.taxEmail)t.value=sub.taxEmail;const mm=document.querySelector('[data-f="v.memo"]');if(mm&&dr)mm.value=dr.memo||''}
+  else if(S.view==='vendors')render()}
 function vSorted(){return D.vendors.slice().sort((a,b)=>String(a.brand||a.name||'').localeCompare(String(b.brand||b.name||''),'ko'))}
 function vVendors(){const v0=vCur(),isNew=!!S.vnew,v=v0?(S.vnew||(S.vd&&S.vd.id===v0.id?S.vd:v0)):null;
   const rows=vSorted().map(x=>'<tr class="row" data-a="pickV" data-id="'+x.id+'"'+(x.id===S.vid&&!S.vnew?' style="background:var(--n2,#EFEBDD)"':'')+'><td><b>'+esc(x.name||'(이름 없음)')+'</b></td><td>'+esc(x.brand||'')+'</td><td>'+esc(x.ceo||'')+'</td><td>'+esc(x.bizno||'')+'</td><td>'+esc([x.manager,x.phone].filter(Boolean).join(' · '))+'</td><td>'+D.contracts.filter(c=>c.vendorId===x.id).length+'</td></tr>').join('');
   const form=v?'<div class="card"><h2><span class="dot"></span>'+(isNew?'새 업체 등록':'업체 정보')+'</h2><div class="grid">'+fld('상호',inp('v.name',v.name))+fld('브랜드',inp('v.brand',v.brand))+fld('대표자',inp('v.ceo',v.ceo))+fld('사업자등록번호',inp('v.bizno',v.bizno))+fld('주소',inp('v.addr',v.addr))+
-    fld('담당자',inp('v.manager',v.manager))+fld('연락처',inp('v.phone',v.phone))+fld('이메일 (담당자)',inp('v.email',v.email))+fld('세금계산서 이메일',inp('v.taxEmail',v.taxEmail,'email','placeholder="계산서 받을 주소 (담당자와 다를 때)"'))+fld('정산 계좌',inp('v.account',v.account))+'<div class="fld full" id="vdocs">'+vDocsHTML(v)+'</div>'+fld('메모','<textarea data-f="v.memo">'+esc(v.memo||'')+'</textarea>','full')+
+    fld('담당자',inp('v.manager',v.manager))+fld('연락처',inp('v.phone',v.phone))+fld('이메일 (담당자)',inp('v.email',v.email))+fld('세금계산서 이메일',inp('v.taxEmail',v.taxEmail,'email','placeholder="계산서 받을 주소 (담당자와 다를 때)"'))+fld('정산 계좌',inp('v.account',v.account))+'<div class="fld full" id="vdocs">'+vDocsHTML(v)+'</div>'+(isNew?'':'<div class="fld full" id="vup">'+vUpHTML(v)+'</div>')+fld('메모','<textarea data-f="v.memo">'+esc(v.memo||'')+'</textarea>','full')+
     '</div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center">'+(isNew?'':Object.keys(TPL).map(k=>'<button class="btn sm" data-a="new" data-t="'+k+'" data-vid="'+v.id+'">'+TPL[k].tag+' 계약서 작성</button>').join(''))+'<span style="flex:1"></span>'+(isNew?'':'<button class="btn del sm" data-a="delV">삭제</button>')+'<button class="btn sm" data-a="cancelV">취소</button><button class="btn pri" data-a="saveV">'+(isNew?'등록':'저장')+'</button></div></div>':'';
   return '<div class="top"><h1>업체</h1><span class="sp"></span><button class="btn" data-a="pasteV">붙여넣기 등록</button> <button class="btn pri" data-a="addV">+ 업체 등록</button></div>'+form+
    '<div class="card"><h2><span class="dot"></span>등록한 업체 '+D.vendors.length+'곳</h2><table class="list"><tr><th>상호</th><th>브랜드</th><th>대표자</th><th>사업자등록번호</th><th>담당자 · 연락처</th><th>계약서</th></tr>'+(rows||'<tr><td colspan="6" class="empty">등록한 업체가 없습니다.</td></tr>')+'</table></div>'}
@@ -662,6 +694,9 @@ app.addEventListener('click',e=>{if(e.target.closest('[data-cstat]'))return;cons
   else if(a==='pickV'){if(el.dataset.id===S.vid&&!S.vnew)return;if(!vLeave()){render();return}S.vid=el.dataset.id;vPurge(S.vid);render();window.scrollTo(0,0)}
   else if(a==='vDocDel'){const d=vDraft();if(d){d[el.dataset.k]=(d[el.dataset.k]||[]).filter(x=>x!==el.dataset.id);vDocsRefresh()}}
   else if(a==='vDocView'){vDocView(el.dataset.id)}
+  else if(a==='upMake'){upMake()}
+  else if(a==='upCopy'){upCopy()}
+  else if(a==='upOff'){upOff()}
   else if(a==='delV'){const n=D.contracts.filter(x=>x.vendorId===S.vid).length;if(confirm(n?'이 업체로 작성한 계약서가 '+n+'건 있습니다. 업체만 삭제하고 계약서는 남길까요?':'이 업체를 삭제할까요?')){vDropDraftFiles();const dv=D.vendors.find(x=>x.id===S.vid);if(dv)Object.keys(VDOC).forEach(k=>(dv[k]||[]).forEach(id=>{if(D.files)delete D.files[id]}));D.vendors=D.vendors.filter(x=>x.id!==S.vid);S.vid=null;S.vd=null;save();render()}}
   else if(a==='addP'){D.parties.push({id:uid(),name:'',role:'',ceo:'',bizno:'',addr:'',contact:'',account:'',seal:''});save();render()}
   else if(a==='delP'){const p=D.parties[Number(el.dataset.i)];if(D.contracts.some(x=>x.partyId===p.id)){toast('이 당사자로 작성한 계약서가 있어 삭제할 수 없습니다.');return}
