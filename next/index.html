@@ -37,7 +37,7 @@
   const T={brand:'brand.html',contract:'/contract/',foodtruck:'/foodtruck/schedule.html'};
   const F={};
   function show(){const k=(location.hash||'#brand').slice(1);const t=T[k]?k:'brand';
-    if(!F[t]){const f=document.createElement('iframe');f.src=T[t];f.title=t;document.getElementById('m').appendChild(f);F[t]=f}
+    if(!F[t]){const f=document.createElement('iframe');f.src=T[t]+(T[t].includes('?')?'&':'?')+'v='+Date.now();f.title=t;document.getElementById('m').appendChild(f);F[t]=f}
     Object.keys(F).forEach(x=>F[x].classList.toggle('on',x===t));
     document.querySelectorAll('header a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
     document.title='EIGHT NEXT — '+document.querySelector('header a[data-t="'+t+'"]').textContent}
