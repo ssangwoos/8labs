@@ -1953,7 +1953,7 @@ async function ftPngSave(k){const p=FT_PNGS[k];if(!p)return;let dl=null;try{dl=w
   try{const r=await fetch(p.u);if(!r.ok)throw new Error('fetch');const b=await r.blob();await dl.save({filename:p.f,data:b});toast('저장했어요')}catch(e){toast(e&&/cancel|declin|abort/i.test(String(e.message||e.code||''))?'저장을 취소했어요':'저장하지 못했어요 — 이미지를 길게 눌러(우클릭) 저장하세요')}}
 function ftDocsCard(local){const L=(h,t,dl)=>`<a class="btn" href="${h}" target="_blank" rel="noopener" ${dl?'download':''} style="text-decoration:none">${t}</a>`;
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="gap:8px"><div style="flex:1;min-width:220px"><b>업체에 먼저 보낼 자료</b><div class="muted" style="margin-top:2px">${local?'PNG는 마케팅\\푸드트럭 폴더에 있어요. 열어서 카톡으로 바로 보내면 돼요.':'PNG를 눌러 보고 저장해 카톡으로 보내면 돼요. 문서 링크는 상우님이 문서를 따로 공유해야 열려요.'}</div></div>${L(FT_DOC_A,'입점 안내 ↗')}${L(FT_DOC_B,'체크리스트 ↗')}${local?L(FT_PNG_A,'입점 안내 PNG',1)+L(FT_PNG_B,'체크리스트 PNG',1):'<button class="btn" data-a="ftPng" data-id="a">입점 안내 PNG</button><button class="btn" data-a="ftPng" data-id="b">체크리스트 PNG</button>'}</div></div>`}
-const ftCloud=()=>!!window.FT_NO_NET;
+const ftCloud=()=>!!(window.FT_NO_NET||window.NX_FT_MANAGED);
 const FT=()=>{if(!ftCloud())return FTL;const B=BR();if(!Array.isArray(B.fts))B.fts=[];return B.fts};
 const ftSent=()=>{const B=BR();if(!B.ftSent||typeof B.ftSent!=='object')B.ftSent={};return B.ftSent};
 const ftUrl=()=>FT_FORM;
@@ -1962,7 +1962,7 @@ function ftNorm(id,x){const d=x.data&&typeof x.data==='object'?x.data:{},f=Objec
   if(!Array.isArray(f.equip))f.equip=[];if(!Array.isArray(f.selfPower))f.selfPower=[];return f}
 function ftPaint(){if(typeof page!=='undefined'&&page==='brands'&&btab==='bft'&&!document.getElementById('mbg').classList.contains('on'))render()}
 function ftListen(){if(ftUnsub)ftUnsub();ftState='loading';ftPaint();
-  ftUnsub=ftFB.fs.onSnapshot(ftFB.fs.collection(ftFB.db,'ft_applications'),sn=>{FTL=sn.docs.map(d=>ftNorm(d.id,d.data()));ftState='ready';ftPaint()},
+  ftUnsub=ftFB.fs.onSnapshot(ftFB.fs.collection(ftFB.db,'ft_applications'),sn=>{FTL=sn.docs.map(d=>ftNorm(d.id,d.data()));ftState='ready';try{window.nxFtAuto&&nxFtAuto()}catch(e){console.error(e)}ftPaint()},
     e=>{ftState=e&&e.code==='permission-denied'?'denied':'error';FTL=[];ftPaint()})}
 function ftBoot(){if(ftState!=='idle')return;ftState='loading';
   Promise.all([import(FT_SDK+'firebase-app.js'),import(FT_SDK+'firebase-auth.js'),import(FT_SDK+'firebase-firestore.js')]).then(m=>{
@@ -2966,7 +2966,12 @@ return{render(el){S.el=el;paint();if(!S.booted){S.booted=true;loadHandle().then(
 </script>
 <script>
 /* ===== EIGHT NEXT 넥스트 브랜드 — Firebase 연결 계층 ===== */
-window.NX_PRICE_LOCK=false;window.NX_HIDE=[];
+window.NX_PRICE_LOCK=false;window.NX_HIDE=[];window.NX_FT_MANAGED=true;
+/* 새 푸드트럭 신청(ft_applications)을 관리 목록에 자동으로 넣기 — 이미 올린(ftSent) 신청은 다시 넣지 않음 */
+window.nxFtAuto=function(){if(!window.NX_READY)return;const S=ftSent(),L=FT(),now=nowISO();let add=0;
+  FTL.forEach(f=>{if(S[f.id])return;if(!L.some(x=>x.id===f.id)){const d={};Object.keys(f).forEach(k=>{if(!['id','no','status','slot','okNote','memo','review','docsGot','docsSaid','createdAt','src'].includes(k))d[k]=f[k]});
+    if(!String(d.biz||'').trim())return;L.push(Object.assign({id:f.id,no:f.no||'',status:'접수',src:'form',slot:'',okNote:'',memo:'',review:{},docsGot:[],createdAt:f.createdAt||'',importedAt:now,updatedAt:now},ftClean(d)));add++}S[f.id]=now});
+  if(add){saveB('푸드트럭 새 신청 '+add+'곳 자동 추가');if(typeof askRender==='function')render()}};
 (function(){
   let ADB=null,canWrite=true,ready=false,pendRender=false,pushing=false,again=false,dirtyAt=0,loadTimer=null;
   const synced={core:null,log:null,brands:{},cos:{},fts:{},fbs:{}};
@@ -3164,7 +3169,7 @@ window.NX_PRICE_LOCK=false;window.NX_HIDE=[];
     if(!ADB){status('off','● 연결 안 됨');document.getElementById('main').innerHTML='<div class="card" style="text-align:center;padding:60px 20px"><b>데이터에 연결하지 못했어요.</b><div class="muted" style="margin-top:6px">인터넷 연결을 확인하고 새로고침해 주세요.</div></div>';return}
     let got={core:false,brands:false};
     const go=()=>{if(ready||!got.core||!got.brands)return;ready=true;clearTimeout(loadTimer);
-      const B=BR();synced.log=synced.log||J(B.log.slice(0,300));status('on','● 공유 저장됨');render();if(coreFresh)migrate()};
+      const B=BR();synced.log=synced.log||J(B.log.slice(0,300));status('on','● 공유 저장됨');window.NX_READY=true;render();try{ftBoot();if(ftState==='ready')nxFtAuto()}catch(e){}if(coreFresh)migrate()};
     loadTimer=setTimeout(()=>{if(!ready){status('off','● 불러오기가 늦어지고 있어요');document.getElementById('main').innerHTML='<div class="card" style="text-align:center;padding:60px 20px"><b>데이터를 아직 못 불러왔어요.</b><div class="muted" style="margin-top:6px">연결되면 자동으로 나타나요. 인터넷 연결을 확인해 주세요.</div></div>'}},10000);
     const err=e=>{clearTimeout(loadTimer);fail(e)};
     ADB.doc('next/core').onSnapshot(s=>{try{onCore(s)}catch(e){console.error(e)}if(!(s.metadata&&s.metadata.fromCache)||s.exists){got.core=true;go()}if(s.exists&&!(s.metadata&&(s.metadata.fromCache||s.metadata.hasPendingWrites))){coreFresh=true;if(ready)migrate()}},err);
