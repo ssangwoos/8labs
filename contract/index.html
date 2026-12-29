@@ -659,7 +659,7 @@ function vDirty(){if(S.vnew)return !vEmpty(S.vnew);const v=D.vendors.find(x=>x.i
 function vSave(){const d=S.vnew||S.vd;if(S.vnew){if(!String(d.name||'').trim()){toast('상호를 입력하세요');const e=document.querySelector('[data-f="v.name"]');if(e)e.focus();return false}D.vendors.push(d);S.vid=d.id;S.vnew=null}else{const v=D.vendors.find(x=>x.id===S.vid);if(v&&d&&d.id===v.id){Object.keys(VDOC).forEach(k=>(v[k]||[]).forEach(id=>{if(!(d[k]||[]).includes(id)&&D.files)delete D.files[id]}));Object.assign(v,d)}}S.vd=null;save();return true}
 function vLeave(){if(!vDirty()){S.vnew=null;S.vd=null;return true}if(confirm('저장하지 않은 업체 정보가 있습니다. 저장할까요?\n(취소를 누르면 고친 내용을 버립니다)')){if(!vSave())return false}else{vDropDraftFiles();S.vnew=null;S.vd=null}return true}
 const VDOC={docBiz:'사업자등록증',docBank:'통장사본'};let VSLOT='';
-function vDocsHTML(v){return '<div class="vdocs">'+Object.keys(VDOC).map(k=>{const ids=(v[k]||[]).filter(id=>D.files&&D.files[id]);
+function vDocsHTML(v){const has=Object.keys(VDOC).some(k=>(v[k]||[]).some(id=>D.files&&D.files[id]));return (has?'<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn sm" type="button" data-a="vReadDocs">서류 읽어서 빈칸 채우기</button></div>':'')+'<div class="vdocs">'+Object.keys(VDOC).map(k=>{const ids=(v[k]||[]).filter(id=>D.files&&D.files[id]);
   return '<div class="vdoc'+(VSLOT===k?' on':'')+'" tabindex="0" data-vslot="'+k+'"><div class="vdh"><b>'+VDOC[k]+'</b><span class="sp"></span><label class="btn sm">파일 선택<input type="file" accept="image/*,application/pdf" multiple data-vfile="'+k+'" hidden></label></div>'+
    (ids.length?'<div class="atts">'+ids.map(id=>'<div class="attt"><img src="'+D.files[id]+'" alt="" data-a="vDocView" data-id="'+id+'"><button class="x" data-a="vDocDel" data-k="'+k+'" data-id="'+id+'" title="삭제">×</button></div>').join('')+'</div>':'<p class="hint" style="margin:6px 0 0">여기를 클릭하고 Ctrl+V로 이미지 붙여넣기 · 파일 끌어놓기 · PDF도 됩니다</p>')+'</div>'}).join('')+'</div>'}
 function vDocsRefresh(){const w=document.getElementById('vdocs'),d=vDraft();if(w&&d)w.innerHTML=vDocsHTML(d)}
@@ -802,6 +802,8 @@ app.addEventListener('click',e=>{if(e.target.closest('[data-cstat]'))return;cons
   else if(a==='pickV'){if(el.dataset.id===S.vid&&!S.vnew)return;if(!vLeave()){render();return}S.vid=el.dataset.id;vPurge(S.vid);render();window.scrollTo(0,0)}
   else if(a==='vDocDel'){const d=vDraft();if(d){d[el.dataset.k]=(d[el.dataset.k]||[]).filter(x=>x!==el.dataset.id);vDocsRefresh()}}
   else if(a==='vDocView'){vDocView(el.dataset.id)}
+  else if(a==='vReadDocs'){const d=vDraft();if(d){toast('서류를 읽는 중입니다…');(async()=>{const fl=[],df=[];for(const k of Object.keys(VDOC)){const srcs=(d[k]||[]).map(id=>D.files&&D.files[id]).filter(Boolean);if(!srcs.length)continue;try{const r=vFillFrom(d,await vReadDoc(k,'',srcs));fl.push(...r.filled);df.push(...r.diff)}catch(e){console.warn(e)}}
+    if(fl.length)render();toast(fl.length?'서류에서 '+fl.join('·')+' 칸을 채웠습니다. 확인 후 저장해 주세요.'+(df.length?' (다른 값: '+df.join(', ')+')':''):(df.length?'서류 내용이 지금 칸과 다릅니다: '+df.join(', '):'채울 빈칸이 없거나 서류에서 찾지 못했습니다.'))})()}}
   else if(a==='taxView'){vDocView(el.dataset.id)}
   else if(a==='cSort'){const k=el.dataset.k;CSORT=CSORT.k===k?{k,d:-CSORT.d}:{k,d:(k==='upd'||k==='cd'||k==='n')?-1:1};const w=document.getElementById('ctbl');if(w)w.innerHTML=cTable();else render()}
   else if(a==='vSort'){const k=el.dataset.k;VSORT=VSORT.k===k?{k,d:-VSORT.d}:{k,d:k==='n'?-1:1};render()}
