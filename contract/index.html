@@ -60,6 +60,7 @@ table.list tr.row:hover td{background:var(--n1);cursor:pointer}
 .fld{display:flex;flex-direction:column;gap:4px;min-width:0}
 .fld.full{grid-column:1/-1}
 .vupbox{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line,#e3ddd0);border-radius:12px;padding:12px;background:#fbf8f0}.vupl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.vupl input{flex:1;min-width:240px}
+#taxcard:focus,#taxcard:focus-within{outline:2px solid #ff5a1f;outline-offset:2px}
 .vdocs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vdoc{border:1.5px dashed var(--line,#d8d2c4);border-radius:12px;padding:12px;background:#fffdf8;outline:none}.vdoc.on,.vdoc:focus{border-color:#ff5a1f;background:#fff7f0}.vdoc .vdh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.vdoc .vdh .sp{flex:1}.vdoc .attt img{cursor:zoom-in}@media(max-width:700px){.vdocs{grid-template-columns:1fr}}
 .atts{display:flex;gap:10px;flex-wrap:wrap}.attt{position:relative;width:96px;height:128px;border:1px solid var(--line,#ddd);border-radius:8px;overflow:hidden;background:#fff}.attt img{width:100%;height:100%;object-fit:cover;object-position:top}.attt span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:9px;padding:1px 7px}.attt .x{position:absolute;right:4px;top:4px;background:#fff;border:1px solid #ccc;border-radius:50%;width:22px;height:22px;line-height:18px;cursor:pointer}
 .endrow{display:flex;gap:8px;align-items:center}.endrow input{flex:1;min-width:0}.endrow .btn{flex:none;white-space:nowrap}
@@ -493,7 +494,7 @@ function render(){
 function cGet(){if(!S.cid)return null;if(S.cd&&S.cd.id===S.cid)return S.cd;const o=D.contracts.find(x=>x.id===S.cid);if(!o)return null;S.cd=JSON.parse(JSON.stringify(o));return S.cd}
 function cOrig(){return S.cd&&D.contracts.find(x=>x.id===S.cd.id)}
 function cDirty(){if(!S.cd)return false;const o=cOrig();if(!o)return true;return JSON.stringify(S.cd)!==JSON.stringify(o)}
-function cAttIds(c){return new Set((c&&c.atts||[]).map(x=>x.id))}
+function cAttIds(c){return new Set((c&&c.atts||[]).map(x=>x.id).concat(c&&c.taxInv||[]))}
 function cSave(){const d=S.cd;if(!d)return true;const o=cOrig();if(o){const now=cAttIds(d);cAttIds(o).forEach(id=>{if(!now.has(id)&&D.files)delete D.files[id]});D.contracts[D.contracts.indexOf(o)]=JSON.parse(JSON.stringify(d))}else D.contracts.push(JSON.parse(JSON.stringify(d)));save();return true}
 function cDiscard(){const d=S.cd;if(d){const o=cOrig(),keep=cAttIds(o);cAttIds(d).forEach(id=>{if(!keep.has(id)&&D.files)delete D.files[id]})}S.cd=null}
 function cLeave(){if(!S.cd)return true;if(!cDirty()){S.cd=null;return true}if(confirm('저장하지 않은 계약서 내용이 있습니다. 저장할까요?\n(취소를 누르면 고친 내용을 버립니다)'))cSave();else cDiscard();S.cd=null;return true}
@@ -529,10 +530,25 @@ function vEdit(){const c=cGet();if(!c){S.view='contracts';return vContracts()}fi
    (t.attach?'<div class="card" id="attcard"><h2><span class="dot"></span>견적서 첨부</h2><p class="hint">EIGHT NEXT 견적서를 이미지나 PDF로 올리거나, 캡처한 뒤 이 화면에서 Ctrl+V로 붙여넣으세요. 파일을 끌어다 놓아도 됩니다. 계약서 맨 뒤에 별첨으로 인쇄됩니다(초안 출력에는 나오지 않습니다). 금액은 견적서의 공급가 합계에 맞춰 아래 "'+(t.feeKey||'진열비')+'" 칸을 고쳐 주세요.</p><div id="attwrap">'+attList(c)+'</div><label class="btn sm" style="display:inline-block;margin-top:10px">파일 올리기<input type="file" accept="image/*,application/pdf" multiple data-att="1" hidden></label></div>':'')+
    '<div class="card"><h2><span class="dot"></span>계약 조건</h2><p class="hint">비워 두면 계약서에 빈칸(밑줄)으로 인쇄됩니다.</p><div class="grid g3">'+vf+'</div></div>'+
    '<div class="card"><h2><span class="dot"></span>특약 · 메모</h2><div class="grid">'+fld('특약 사항 (한 줄에 한 항, 계약서 마지막 조항으로 인쇄)','<textarea data-f="special">'+esc(c.special)+'</textarea>','full')+fld('내부 메모 (인쇄되지 않음)','<textarea data-f="memo">'+esc(c.memo)+'</textarea>','full')+'</div></div>'+
+   '<div class="card" id="taxcard" tabindex="0"><h2><span class="dot"></span>발행한 세금계산서 <span class="hint" style="font-weight:500">· 계약서에는 인쇄되지 않습니다</span></h2><div id="taxwrap">'+taxList(c)+'</div></div>'+
   '</div><div class="pvwrap"><div class="pvbar"><button class="btn acc" data-a="printFilled">업체 정보 포함 출력</button><button class="btn" data-a="printBlank">초안 출력 (업체 정보 없이)</button><label><input type="checkbox" id="sealck" '+(S.seal?'checked':'')+'> 우리 도장 찍기</label></div>'+
    '<div class="pv" id="pv"><div class="paper" id="paper">'+docHTML(c,{seal:S.seal})+'</div></div></div></div>'}
 function attList(c){const a=(c.atts||[]).filter(x=>D.files&&D.files[x.id]);if(!a.length)return '<p class="hint" style="margin:0">첨부한 견적서가 없습니다.</p>';
   return '<div class="atts">'+a.map((x,i)=>'<div class="attt"><img src="'+D.files[x.id]+'" alt=""><span>'+(i+1)+'</span><button class="x" data-a="delAtt" data-id="'+x.id+'" title="삭제">×</button></div>').join('')+'</div>'}
+function taxList(c){const a=(c.taxInv||[]).filter(id=>D.files&&D.files[id]);
+  return '<div class="vdh" style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><p class="hint" style="margin:0;flex:1">발행한 세금계산서를 이미지·PDF로 올리세요. 이 칸을 클릭하고 Ctrl+V로 붙여넣거나 끌어다 놓아도 됩니다. 저장을 눌러야 반영됩니다.</p><label class="btn sm">파일 선택<input type="file" accept="image/*,application/pdf" multiple data-taxfile="1" hidden></label></div>'+
+   (a.length?'<div class="atts">'+a.map((id,i)=>'<div class="attt"><img src="'+D.files[id]+'" alt="" data-a="taxView" data-id="'+id+'" style="cursor:zoom-in"><span>'+(i+1)+'</span><button class="x" data-a="taxDel" data-id="'+id+'" title="삭제">×</button></div>').join('')+'</div>':'<p class="hint" style="margin:0">아직 첨부한 세금계산서가 없습니다.</p>')}
+function taxRefresh(){const c=cGet(),w=document.getElementById('taxwrap');if(c&&w)w.innerHTML=taxList(c)}
+async function taxAdd(files){const c=cGet();if(!c)return;let n=0;
+  for(const f of files){const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');if(!pdf&&!/^image\//.test(f.type||''))continue;
+    try{if(pdf)toast('PDF를 읽는 중입니다…');const pages=pdf?await pdfOf(f):await imgOf(f);pages.forEach(r=>{const id=uid();D.files=D.files||{};D.files[id]=r.src;c.taxInv=(c.taxInv||[]).concat(id);n++})}
+    catch(e){toast('파일을 읽지 못했습니다.')}}
+  if(n){taxRefresh();toast('세금계산서 '+n+'장을 넣었습니다. 저장을 눌러야 반영됩니다.')}}
+const inTax=el=>!!(el&&el.closest&&el.closest('#taxcard'));
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.taxfile){taxAdd([...e.target.files]);e.target.value=''}});
+document.addEventListener('paste',e=>{if(S.view!=='edit'||!inTax(document.activeElement))return;const fl=[...((e.clipboardData||{}).items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);if(!fl.length)return;e.preventDefault();e.stopImmediatePropagation();taxAdd(fl)},true);
+document.addEventListener('dragover',e=>{if(S.view==='edit'&&inTax(e.target))e.preventDefault()},true);
+document.addEventListener('drop',e=>{if(S.view!=='edit'||!inTax(e.target)||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();e.stopImmediatePropagation();taxAdd([...e.dataTransfer.files])},true);
 function attRefresh(c){const w=document.getElementById('attwrap');if(w)w.innerHTML=attList(c);refreshPreview()}
 function toJpeg(src,w,h){const m=1400,sc=Math.min(1,m/w);let cv=document.createElement('canvas');cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(src,0,0,cv.width,cv.height);
   let q=0.88,u=cv.toDataURL('image/jpeg',q);while(u.length>880000&&q>0.4){q-=0.12;u=cv.toDataURL('image/jpeg',q)}
@@ -675,11 +691,11 @@ app.addEventListener('click',e=>{if(e.target.closest('[data-cstat]'))return;cons
   else if(a==='new'){if(vDirty()&&!vSave())return;const n=newContract(el.dataset.t,el.dataset.vid);cLeave();S.cd=n;S.cid=n.id;S.view='edit';render();window.scrollTo(0,0)}
   else if(a==='blank'){printDoc(newContract(el.dataset.t),{blank:true})}
   else if(a==='saveC'){cSave();S.cd=null;render();toast('저장했습니다')}
-  else if(a==='cancelC'){const isNew=!cOrig();cDiscard();if(isNew){S.view='contracts';S.cid=null}render();toast(isNew?'작성을 취소했습니다':'고친 내용을 되돌렸습니다')}
+  else if(a==='cancelC'){const isNew=!cOrig();cDiscard();S.view='contracts';S.cid=null;render();window.scrollTo({top:0});toast(isNew?'작성을 취소했습니다':'고친 내용을 버리고 목록으로 돌아왔습니다')}
   else if(a==='open'){S.cd=null;S.cid=el.dataset.id;S.view='edit';render();window.scrollTo(0,0)}
   else if(a==='endEdit'){if(c.endEdit){c.endEdit=false}else{c.endEdit=true;c.endManual=c.endManual||autoEnd(c)}save();render();const ev=document.getElementById('endv');if(ev&&c.endEdit)ev.focus()}
   else if(a==='delAtt'){c.atts=(c.atts||[]).filter(x=>x.id!==el.dataset.id);attRefresh(c)}
-  else if(a==='delC'){if(confirm('이 계약서를 삭제할까요? 되돌릴 수 없습니다.')){(c.atts||[]).forEach(x=>{if(D.files)delete D.files[x.id]});D.contracts=D.contracts.filter(x=>x.id!==S.cid);S.cd=null;save();S.view='contracts';S.cid=null;render()}}
+  else if(a==='delC'){if(confirm('이 계약서를 삭제할까요? 되돌릴 수 없습니다.')){(c.atts||[]).forEach(x=>{if(D.files)delete D.files[x.id]});(c.taxInv||[]).forEach(id=>{if(D.files)delete D.files[id]});D.contracts=D.contracts.filter(x=>x.id!==S.cid);S.cd=null;save();S.view='contracts';S.cid=null;render()}}
   else if(a==='addSku'){c.skus.push({id:uid(),name:'',barcode:'',spec:'',price:'',supply:'',qty:'',expiry:''});save();document.getElementById('skuwrap').innerHTML=skuTable(c);refreshPreview();
     const ins=document.querySelectorAll('#skuwrap input[data-k=name]');ins[ins.length-1].focus()}
   else if(a==='delSku'){c.skus.splice(Number(el.dataset.i),1);save();document.getElementById('skuwrap').innerHTML=skuTable(c);refreshPreview()}
@@ -693,6 +709,8 @@ app.addEventListener('click',e=>{if(e.target.closest('[data-cstat]'))return;cons
   else if(a==='pickV'){if(el.dataset.id===S.vid&&!S.vnew)return;if(!vLeave()){render();return}S.vid=el.dataset.id;vPurge(S.vid);render();window.scrollTo(0,0)}
   else if(a==='vDocDel'){const d=vDraft();if(d){d[el.dataset.k]=(d[el.dataset.k]||[]).filter(x=>x!==el.dataset.id);vDocsRefresh()}}
   else if(a==='vDocView'){vDocView(el.dataset.id)}
+  else if(a==='taxView'){vDocView(el.dataset.id)}
+  else if(a==='taxDel'){const c=cGet();if(c){c.taxInv=(c.taxInv||[]).filter(x=>x!==el.dataset.id);taxRefresh()}}
   else if(a==='upMake'){upMake()}
   else if(a==='upCopy'){upCopy()}
   else if(a==='upOff'){upOff()}
