@@ -30,15 +30,23 @@ aside h2{margin:0 0 10px;font-size:16px}
 .set{max-width:520px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}.set label{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 0;border-bottom:1px solid #eef0f2}.set label input:not([type=checkbox]),.set label select{width:230px}
 dialog{border:0;border-radius:12px;padding:20px;width:min(640px,94vw)}dialog::backdrop{background:rgba(0,0,0,.45)}dialog h2{margin:0 0 6px;font-size:18px}dialog textarea{height:200px;margin-top:10px;font-family:monospace;font-size:12.5px}
 @media(max-width:1000px){#app{display:block;height:auto}main{overflow:visible}.tb{height:60vh;flex:none}aside{border-left:0;border-top:1px solid var(--line)}header{overflow-x:auto}}
+#stage{position:relative;margin:0 auto;background:#fff;outline:8px solid #202327;border-radius:2px;touch-action:none;user-select:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.bx{position:absolute;border:1px dashed transparent;cursor:move}#stage:hover .bx{border-color:rgba(20,90,200,.35)}.bx.on{border:2px solid #1668dc!important}.bx i{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#1668dc;border:2px solid #fff;border-radius:50%;cursor:nwse-resize;display:none}.bx.on i{display:block}
+.bx b{position:absolute;left:0;top:-19px;font-size:11px;background:#1668dc;color:#fff;padding:0 6px;border-radius:4px;white-space:nowrap;display:none}.bx.on b{display:block}
+.gd{position:absolute;background:#e0218a;pointer-events:none}.lw{flex:1;overflow:auto;display:flex;align-items:flex-start;padding:26px 10px}
+.cl{display:flex;gap:7px;margin-top:3px}.cl button{width:34px;height:30px;padding:0;border-radius:7px}.cl .on{outline:3px solid #1668dc;outline-offset:1px}
+.el{display:flex;gap:6px;align-items:center;border-bottom:1px solid #eef0f2}.el button:first-child{flex:1;text-align:left;border:0;background:none;overflow:hidden;text-overflow:ellipsis}.el.on{background:#e8f0fd}.el button+button{border:0;padding:4px 7px;background:none;color:var(--sub)}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:9px}.g4 label,.pl{font-size:12px;font-weight:700;color:var(--sub)}.g4 input,.pl input,.pl select{margin-top:2px;padding:6px 7px;font-weight:400;color:var(--ink)}
 </style></head><body>
 <div id="gate"></div>
 <div id="app" hidden>
-<header><b>전자가격표</b><nav id="nav"><button data-v="p" class="on">상품</button><button data-v="t">기기 <span id="nold"></span></button><button data-v="s">표시 설정</button><button data-v="u" id="navu" hidden>직원</button></nav>
+<header><b>전자가격표</b><nav id="nav"><button data-v="p" class="on">상품</button><button data-v="t">기기 <span id="nold"></span></button><button data-v="l">레이아웃</button><button data-v="s">표시 설정</button><button data-v="u" id="navu" hidden>직원</button></nav>
 <div class="r"><span id="who"></span><a href="app.html" style="color:#fff">폰 화면</a><button id="out">로그아웃</button></div></header>
 <main id="main"></main>
 <aside id="side"></aside></div>
 <dialog id="dlg"></dialog>
-<script src="qrcode.js"></script><script src="ez.js?v=4"></script>
+<script src="qrcode.js"></script><script src="ez.js?v=5"></script><script src="layout.js?v=1"></script>
 <script>
 const {S,A,TPL,esc,won,num,paint,toast}=EZ,$=s=>document.querySelector(s);
 let view='p',q='',flt='all',sort=['n',1],cur='',draft=null,sel=new Set(),rows=[],by=new Map(),pvSize='400x300';
@@ -48,11 +56,11 @@ EZ.gate($('#gate'),$('#app'));
 S.on(w=>{if(w.has('all')||w.has('users')){$('#navu').hidden=S.role!=='owner';$('#who').textContent=(S.user?S.user.email:'')+(S.canEdit()?'':' · 보기만');}
   by=S.tagsBy();const n=[...S.tags.values()].filter(t=>S.tagState(t)==='old').length;$('#nold').innerHTML=n?'<span class="chip old">교체 '+n+'</span>':'';
   if(w.has('all'))return render();
-  if(view==='p'){if($('#vb'))list(true);else render();if(!draft)side()}else if(view==='t'||(view==='u'&&w.has('users')))render()});
+  if(view==='p'){if($('#vb'))list(true);else render();if(!draft)side()}else if(view==='t'||(view==='u'&&w.has('users'))||(view==='l'&&w.has('cfg')&&!EZLayout.dirty()))render()});
 $('#out').onclick=()=>{A.out()};
 $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));render()};
 
-function render(){({p:vProducts,t:vTags,s:vSet,u:vUsers})[view]();side()}
+function render(){$('#main').onclick=$('#main').onchange=null;if(view==='l')return EZLayout.open($('#main'),$('#side'),{cfg:()=>S.cfg,can:S.canEdit(),product:()=>S.products.get(cur),used:t=>[...S.tags.values()].filter(x=>{const p=S.products.get(x.c);return p&&EZ.tplOf(p)===t}).length,inUse:t=>[...S.products.values()].filter(p=>p.t===t).length,save:c=>S.saveCfg(Object.assign({},S.cfg,c))});({p:vProducts,t:vTags,s:vSet,u:vUsers})[view]();side()}
 /* ── 상품 ── */
 function vProducts(){$('#main').innerHTML=`<div class="bar"><input type="search" id="q" placeholder="상품명, 바코드, 분류 검색" value="${esc(q)}" aria-label="상품 검색">
 <select id="flt" aria-label="거르기"><option value="all">전체</option><option value="old">교체 필요</option><option value="ev">행사·할인</option><option value="no">기기 없음</option><option value="zero">가격 없음</option></select><span class="muted" id="cnt"></span><span class="sp"></span>
@@ -85,7 +93,7 @@ async function save(a,msg){try{const n=await S.saveProducts(a);toast(msg||(n>1?w
 /* 일괄 */
 function bulk(){const b=$('#bulk');if(!b)return;if(!sel.size||!S.canEdit()){b.innerHTML='';return}
  b.innerHTML=`<div class="bulk"><b>${won(sel.size)}개 선택</b><select id="bk" aria-label="바꿀 방법"><option value="pct">정가에서 % 할인</option><option value="add">판매가 ± 원</option><option value="set">판매가 지정</option><option value="un">할인 끝 (정가로)</option><option value="m">행사 문구</option><option value="t">양식</option></select><span id="bi"></span><button id="bg">적용</button><span class="sp"></span><button id="bd" class="red">삭제</button><button id="bx">선택 해제</button></div>`;
- $('#bk').style.width='150px';const inp=()=>{const k=$('#bk').value;$('#bi').innerHTML=k==='un'?'':k==='t'?`<select id="bv" aria-label="양식">${Object.entries(TPL).map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select>`:`<input id="bv" aria-label="값" placeholder="${{pct:'예: 20',add:'예: -500',set:'예: 9900',m:'비우면 지움'}[k]}" style="width:130px">`};inp();$('#bk').onchange=inp;
+ $('#bk').style.width='150px';const inp=()=>{const k=$('#bk').value;$('#bi').innerHTML=k==='un'?'':k==='t'?`<select id="bv" aria-label="양식">${Object.entries(EZ.tpls(S.cfg)).map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select>`:`<input id="bv" aria-label="값" placeholder="${{pct:'예: 20',add:'예: -500',set:'예: 9900',m:'비우면 지움'}[k]}" style="width:130px">`};inp();$('#bk').onchange=inp;
  $('#bx').onclick=()=>{sel.clear();win();bulk()};
  $('#bd').onclick=e=>{const b=e.target;if(!b.dataset.y){b.dataset.y=1;b.textContent=won(sel.size)+'개 정말 삭제';return}const cs=[...sel];S.delProducts(cs).then(()=>{toast('삭제했어요');if(sel.has(cur)){cur='';side()}sel.clear();bulk()}).catch(x=>toast('삭제하지 못했어요'))};
  $('#bg').onclick=()=>{const k=$('#bk').value,v=$('#bv')?$('#bv').value.trim():'',n=parseFloat(v.replace(/[,%원\s]/g,''));if(['pct','add','set'].includes(k)&&isNaN(n))return toast('숫자를 넣어 주세요');if(k==='pct'&&(n<0||n>=100))return toast('0~99 사이로 넣어 주세요');
@@ -99,7 +107,7 @@ function side(){const a=$('#side');const p=draft||S.products.get(cur);
  if(!p){a.innerHTML='<h2>미리보기</h2><p class="muted">왼쪽에서 상품을 고르면 가격표 모습이 여기에 나옵니다.</p>';return}
  const isNew=draftNew(),t=by.get(cur)||[],ro=S.canEdit()?'':'disabled';
  a.innerHTML=`<h2>${isNew?'새 상품':'가격표 미리보기'}</h2><canvas class="pv" id="pv" aria-label="가격표 미리보기"></canvas><div class="bar" style="margin:8px 0 0"><select id="sz" aria-label="화면 크기"><option value="400x300">4.2인치</option><option value="296x128">2.9인치</option><option value="250x128">2.13인치</option></select><span class="muted">${isNew?'':t.length?'연결된 기기 '+t.length+'대':'연결된 기기 없음'}</span></div>
- <div class="g2">${FL.map(([k,l,w])=>`<label class="${w||''}">${l}${k==='t'?`<select id="f_t" ${ro}>${Object.entries(TPL).map(([x,y])=>`<option value="${x}" ${p.t===x?'selected':''}>${y}</option>`).join('')}</select>`:`<input id="f_${k}" ${k==='c'&&!isNew?'disabled':ro} value="${esc(k==='o'||k==='p'?won(p[k]):p[k])}">`}</label>`).join('')}</div>
+ <div class="g2">${FL.map(([k,l,w])=>`<label class="${w||''}">${l}${k==='t'?`<select id="f_t" ${ro}>${Object.entries(EZ.tpls(S.cfg)).map(([x,y])=>`<option value="${x}" ${p.t===x?'selected':''}>${y}</option>`).join('')}</select>`:`<input id="f_${k}" ${k==='c'&&!isNew?'disabled':ro} value="${esc(k==='o'||k==='p'?won(p[k]):p[k])}">`}</label>`).join('')}</div>
  <div class="ft"><button class="pri" id="sv" ${ro}>저장</button>${isNew?'<button id="cx">취소</button>':'<button id="cx" hidden>되돌리기</button>'}</div>`;
  $('#sz').value=pvSize;$('#sz').onchange=e=>{pvSize=e.target.value;preview()};
  a.querySelectorAll('.g2 input,.g2 select').forEach(i=>i.oninput=()=>{const x=isNew?{}:{c:cur,b:p.b,q:p.q};FL.forEach(([k])=>{if(k!=='c'||isNew)x[k]=$('#f_'+k).value});draft=EZ.clean(x);$('#cx').hidden=false;preview()});

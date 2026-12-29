@@ -19,9 +19,12 @@ const okCode=c=>{c=String(c==null?'':c).trim();return c&&c.length<=80&&!/^__.*__
 
 /* ───────── 표시 내용 ───────── */
 const TPL={auto:'자동',basic:'기본',sale:'할인',event:'행사',big:'큰 가격'};
-function tplOf(p){if(p.t&&p.t!=='auto'&&TPL[p.t])return p.t;if(p.m)return 'event';if(+p.o>+p.p&&p.p!=='')return 'sale';return 'basic'}
+const isCt=t=>/^c[0-9a-z]{4,12}$/.test(t||'');           // 직접 만든 양식
+const tpls=cfg=>Object.assign({},TPL,cfg&&cfg.tpls);
+function tplOf(p){if(p.t&&p.t!=='auto'&&(TPL[p.t]||isCt(p.t)))return p.t;if(p.m)return 'event';if(+p.o>+p.p&&p.p!=='')return 'sale';return 'basic'}
+const layKeys=(c,t)=>Object.keys(c.lay||{}).filter(k=>k.split('@')[0]===t).sort();
 function hashOf(p,cfg){const c=Object.assign({},DEFCFG,cfg);
-  return fnv(JSON.stringify([p.n,c.en?p.e:'',c.spec?p.s:'',p.o,p.p,p.m,p.x,tplOf(p),c.barcode?(p.b||p.c):'',c.store,c.nameSize,c.qr?p.q:''])).toString(36)}
+  return fnv(JSON.stringify([p.n,c.en?p.e:'',c.spec?p.s:'',p.o,p.p,p.m,p.x,tplOf(p),c.barcode?(p.b||p.c):'',c.store,c.nameSize,c.qr?p.q:''].concat(layKeys(c,tplOf(p)).map(k=>[k,c.lay[k],p.c])))).toString(36)}
 
 /* 0 검정 1 흰색 2 노랑 3 빨강 — 글자 가장자리가 번지지 않게 색별로 따로 찍는다 */
 const PAL=[[24,24,26],[250,250,246],[246,200,20],[200,28,28]];
@@ -59,8 +62,37 @@ function ean13(s){if(!/^\d{13}$/.test(s))return null;let k=0;for(let i=0;i<12;i+
 
 const QURL='https://8pharmacy.kr/product.html?id=';
 function qrOf(id){if(!id||!window.qrcode)return null;const q=qrcode(0,'L');q.addData(QURL+id);q.make();return q}
+/* ── 직접 만든 레이아웃 ── 칸: f 종류, x y w h 위치, s 글자 크기(넘치면 자동으로 줄어듦), wt 굵기, al 가로, v 세로, c 색, t 글 */
+const offOf=p=>(+p.o>+p.p&&p.p!=='')?Math.round((1-p.p/p.o)*100):0;
+function valOf(e,p,cfg){const o=offOf(p);switch(e.f){case 'name':return p.n;case 'en':return p.e;case 'spec':return p.s;case 'sub':return [p.e,p.s].filter(Boolean).join('  ·  ');
+  case 'price':return p.p===''||p.p==null?'':won(p.p);case 'orig':return o>0?won(p.o)+'원':'';case 'off':return o>0?o+'%':'';case 'promo':return p.m||(o>0?o+'% 할인':'');
+  case 'memo':return p.x;case 'store':return cfg.store;case 'code':return p.b||p.c;case 'text':return e.t;default:return ''}}
+function drawLay(els,p,cfg,W,H){const P=Panel(W,H);
+  for(const e of els){const c=e.c||0,wt=e.wt||800,al=e.al||'left';
+    if(e.f==='rect'){P.rect(e.x,e.y,e.w,e.h,c);continue}
+    if(e.f==='qr'){const Q=qrOf(p.q);if(!Q)continue;const n=Q.getModuleCount(),u=Math.max(1,Math.floor(Math.min(e.w,e.h)/n));for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(Q.isDark(j,i))P.rect(e.x+i*u,e.y+j*u,u,u,0);continue}
+    if(e.f==='bar'){const b=ean13(String(p.b||p.c||''));if(!b)continue;const u=Math.max(1,Math.floor(e.w/95));for(let i=0;i<95;i++)if(b[i]==='1')P.rect(e.x+i*u,e.y,u,e.h,0);continue}
+    const v=String(valOf(e,p,cfg)||'');if(!v)continue;let sz=e.s||20,ls=[v],un=0;const price=e.f==='price';
+    if(price){for(;sz>10;sz--){un=Math.max(9,Math.round(sz*.33));if(P.width(v,sz,wt)+P.width('원',un,wt)+sz*.06<=e.w&&sz*.95<=e.h)break}}
+    else for(;;sz--){ls=wrap(P,v,sz,e.w,wt);if(ls.length*sz*1.18<=e.h+sz*.2||sz<=9)break}
+    const mx=Math.max(1,Math.floor((e.h+sz*.2)/(sz*1.18)));if(ls.length>mx){ls=ls.slice(0,mx);ls[mx-1]=clip(P,ls[mx-1]+' …',sz,e.w,wt)}
+    const bh=price?sz*.95:ls.length*sz*1.18,y0=e.y+(e.v==='b'?e.h-bh:e.v==='m'?(e.h-bh)/2:0),X=al==='right'?e.x+e.w:al==='center'?e.x+e.w/2:e.x;
+    if(price){const g=sz*.06,uw=P.width('원',un,wt),pw=P.width(v,sz,wt),full=pw+g+uw,L0=al==='right'?X-full:al==='center'?X-full/2:X,by=Math.round(y0+sz*.76);P.text(v,Math.round(L0),by,sz,c,{wt});P.text('원',Math.round(L0+pw+g),by,un,c,{wt});continue}
+    ls.forEach((l,i)=>{const by=Math.round(y0+sz*(.94+i*1.18));P.text(l,Math.round(X),by,sz,c,{wt,al});
+      if(e.f==='orig'){const w=P.width(l,sz,wt),lx=al==='right'?X-w:al==='center'?X-w/2:X;P.rect(lx-2,by-sz*.38,w+4,Math.max(1,sz*.08),c)}})}
+  return P}
+function defLay(t,W,H){const big=H>=260,band=t==='sale'||t==='event',a=[],R=W-(big?16:10);
+  if(band){a.push({f:'rect',x:0,y:0,w:W,h:big?52:22,c:t==='sale'?3:2},{f:'promo',x:big?16:10,y:big?6:2,w:W-(big?120:70),h:big?40:18,s:big?32:14,c:t==='sale'?1:0,v:'m'});
+    if(t==='event')a.push({f:'off',x:W-(big?100:58),y:big?6:2,w:big?84:48,h:big?40:18,s:big?32:14,c:3,al:'right',v:'m'})}
+  if(big){a.push({f:'name',x:16,y:band?62:14,w:W-32,h:84,s:36},{f:'sub',x:16,y:band?146:100,w:W-32,h:20,s:16,wt:600});
+    if(band)a.push({f:'orig',x:120,y:168,w:R-120,h:24,s:21,wt:600,al:'right'});
+    a.push({f:'price',x:120,y:t==='big'?128:band?190:172,w:R-120,h:t==='big'?112:band?54:72,s:t==='big'?118:band?58:76,c:band?3:0,al:'right',v:'b'},{f:'memo',x:120,y:243,w:R-120,h:17,s:14,wt:600},{f:'rect',x:120,y:262,w:R-120,h:1,c:0},{f:'qr',x:16,y:197,w:87,h:87},{f:'store',x:120,y:268,w:R-120,h:16,s:13,al:'right'})}
+  else{a.push({f:'name',x:10,y:band?25:7,w:W-20,h:band?30:44,s:band?16:20});if(band)a.push({f:'orig',x:78,y:52,w:R-78,h:14,s:12,wt:600,al:'right'});
+    a.push({f:'price',x:78,y:band?65:t==='big'?50:58,w:R-78,h:band?36:t==='big'?50:42,s:band?38:t==='big'?54:44,c:band?3:0,al:'right',v:'b'},{f:'rect',x:78,y:103,w:R-78,h:1,c:0},{f:'qr',x:10,y:62,w:58,h:58},{f:'store',x:78,y:107,w:R-78,h:14,s:11,al:'right'})}
+  return a}
 function draw(p,cfg,W,H){
-  cfg=Object.assign({},DEFCFG,cfg);const P=Panel(W,H),k=Math.max(.42,H/300),m=Math.round(16*Math.max(.6,k)),t=tplOf(p),iw=W-m*2;
+  cfg=Object.assign({},DEFCFG,cfg);const my=(cfg.lay||{})[tplOf(p)+'@'+W+'x'+H];if(my)return drawLay(my,p,cfg,W,H);
+  const P=Panel(W,H),k=Math.max(.42,H/300),m=Math.round(16*Math.max(.6,k)),t=tplOf(p),iw=W-m*2;
   const R=v=>Math.round(v);let top=m;
   const off=(+p.o>+p.p&&p.p!=='')?Math.round((1-p.p/p.o)*100):0;
   /* 위 띠 */
@@ -145,7 +177,7 @@ const S={mode:'',products:new Map(),tags:new Map(),cfg:Object.assign({},DEFCFG),
   on(f){this.cbs.push(f)},emit(w){if(this._q)return void(this._w.add(w));this._w=new Set([w]);this._q=setTimeout(()=>{this._q=0;const s=this._w;this.cbs.forEach(f=>f(s))},30)},
   canEdit(){return this.role==='owner'||this.role==='edit'}};
 let F=null,un=[];
-function clean(p){const s=(v,n)=>String(v==null?'':v).trim().slice(0,n);return{c:okCode(p.c),b:s(p.b,40),n:s(p.n,120),e:s(p.e,120),s:s(p.s,60),o:num(p.o),p:num(p.p),m:s(p.m,40),x:s(p.x,80),t:TPL[p.t]?p.t:'auto',g:s(p.g,40),q:/^[\w-]{1,40}$/.test(p.q||'')?p.q:''}}
+function clean(p){const s=(v,n)=>String(v==null?'':v).trim().slice(0,n);return{c:okCode(p.c),b:s(p.b,40),n:s(p.n,120),e:s(p.e,120),s:s(p.s,60),o:num(p.o),p:num(p.p),m:s(p.m,40),x:s(p.x,80),t:TPL[p.t]||isCt(p.t)?p.t:'auto',g:s(p.g,40),q:/^[\w-]{1,40}$/.test(p.q||'')?p.q:''}}
 function slim(p){const o={};for(const k in p)if(k!=='c'&&p[k]!==''&&!(k==='t'&&p[k]==='auto'))o[k]=p[k];return JSON.stringify(o)}
 function fat(c,j){try{return clean(Object.assign(JSON.parse(j),{c}))}catch(e){return null}}
 const sid=(k,n)=>'s'+String(fnv(k)%n).padStart(2,'0');
@@ -217,5 +249,5 @@ function gate(box,app){let md='in';
     else if(st==='rules')msg('저장소를 열 권한이 없어요','등록이 취소됐거나 권한이 바뀌었을 수 있습니다. ('+esc(c)+')','다시 연결',()=>location.reload())
   }).catch(e=>{console.error(e);show('<h1>에이트 전자가격표</h1><p>서버에 연결하지 못했어요. 인터넷을 확인해 주세요.</p><button class="pri" data-g>다시 연결</button>');box.querySelector('[data-g]').onclick=()=>location.reload();})}
 let tt;function toast(m){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.append(e)}e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
-window.EZ={QURL,S,A,TPL,DEFCFG,esc,won,num,okCode,clean,tplOf,hashOf,draw,paint,fonts,parseInfo,pack,plan,planRaw,planLzo,lzo,hex,unhex,gate,toast,ean13};
+window.EZ={QURL,tpls,valOf,defLay,qrOf,S,A,TPL,DEFCFG,esc,won,num,okCode,clean,tplOf,hashOf,draw,paint,fonts,parseInfo,pack,plan,planRaw,planLzo,lzo,hex,unhex,gate,toast,ean13};
 })();
