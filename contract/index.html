@@ -696,7 +696,8 @@ function parseBank(t){const o={};const flat=t.replace(/\n/g,' ');let bank='';for
   if(ac){o.account=[bank?bank+(/은행|뱅크|금고|신협|우체국/.test(bank)?'':'은행'):'',ac,holder&&holder.length<=30?'(예금주 '+holder+')':''].filter(Boolean).join(' ')}return o}
 const VFL={name:'상호',ceo:'대표자',bizno:'사업자등록번호',addr:'주소',account:'정산 계좌'};
 function vFillFrom(v,got){const r={filled:[],diff:[]};Object.keys(got||{}).forEach(k=>{const g=String(got[k]||'').trim();if(!g)return;const cur=String(v[k]||'').trim();
-  if(!cur){v[k]=g;r.filled.push(VFL[k]||k)}else if(cur.replace(/[\s-]/g,'')!==g.replace(/[\s-]/g,'')&&k!=='name'&&k!=='addr')r.diff.push((VFL[k]||k)+' '+g)});return r}
+  const corp=x=>x.replace(/주식회사|\(주\)|㈜|유한회사|\(유\)|\s/g,'');
+  if(!cur){v[k]=g;r.filled.push(VFL[k]||k)}else if(k==='name'&&cur!==g&&corp(cur)===corp(g)&&g.length>cur.length){v[k]=g;r.filled.push('상호(정식 명칭)')}else if(cur.replace(/[\s-]/g,'')!==g.replace(/[\s-]/g,'')&&k!=='name'&&k!=='addr')r.diff.push((VFL[k]||k)+' '+g)});return r}
 function vDropDraftFiles(){const d=S.vnew||S.vd;if(!d)return;const o=S.vnew?{}:(D.vendors.find(x=>x.id===d.id)||{});
   Object.keys(VDOC).forEach(k=>{(d[k]||[]).forEach(id=>{if(!(o[k]||[]).includes(id)&&D.files)delete D.files[id]})})}
 function vDocView(id){const u=D.files&&D.files[id];if(!u)return;let ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:300;display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out';
