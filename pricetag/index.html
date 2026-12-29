@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>전자가격표 관리 · 에이트</title><link rel="stylesheet" href="ez.css?v=1">
+<style>
+#app{display:grid;grid-template-columns:minmax(0,1fr) 392px;grid-template-rows:auto minmax(0,1fr);height:100vh}
+header{grid-column:1/-1;background:var(--ink);color:#fff;display:flex;gap:4px;align-items:center;padding:0 18px;height:52px}
+header b{font-size:16px;margin-right:18px}
+header nav{display:flex;height:100%}header nav button{background:none;border:0;border-radius:0;color:#b4bac2;padding:0 13px;border-bottom:3px solid transparent}
+header nav button.on{color:#fff;font-weight:700;border-color:var(--yl)}
+header .r{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:12.5px;color:#b4bac2}header .r button{background:none;color:#fff;border-color:#50565e;padding:4px 10px}
+main{padding:14px 16px;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.bar input[type=search]{width:280px}.bar select{width:auto}.sp{flex:1}
+.tb{flex:1;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;min-height:0}
+.row{display:grid;grid-template-columns:38px 140px minmax(170px,1fr) 80px 92px 92px 130px 92px;align-items:center;border-bottom:1px solid #eef0f2;height:42px;min-width:850px}
+.row>*{padding:0 8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row>span:first-child{text-overflow:clip}
+.hd{position:sticky;top:0;background:#fafbfc;z-index:2;font-size:12.5px;font-weight:700;color:var(--sub);height:36px}
+.hd [data-s]{cursor:pointer}.nm{text-align:right;font-variant-numeric:tabular-nums}
+.it{cursor:pointer}.it:hover{background:#f8f9fa}.it.on{background:#fff8dc}
+.it input[type=text]{border-color:transparent;background:transparent;padding:4px 6px;margin:0 2px;width:calc(100% - 4px);border-radius:6px}.it input[type=text]:hover{border-color:var(--line)}.it input[type=text]:focus{background:#fff;border-color:var(--ink)}
+input[type=checkbox]{width:16px;height:16px;padding:0;accent-color:var(--ink)}
+aside{border-left:1px solid var(--line);background:#fff;padding:16px;overflow:auto}
+aside h2{margin:0 0 10px;font-size:16px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.g2 .w{grid-column:1/-1}
+.g2 label{font-size:12.5px;font-weight:700;color:var(--sub)}.g2 label input,.g2 label select{margin-top:3px;font-weight:400;color:var(--ink)}
+.ft{display:flex;gap:8px;margin-top:14px}
+.bulk{background:var(--ink);color:#fff;border-radius:10px;padding:8px 12px;display:flex;gap:7px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.bulk button{color:var(--ink)}.bulk input,.bulk select{width:92px;padding:6px 8px;color:var(--ink)}
+.empty{padding:60px 20px;text-align:center;color:var(--sub)}
+.list{flex:1;overflow:auto;min-height:0}.list table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}.list th,.list td{text-align:left;padding:9px 12px;border-bottom:1px solid #eef0f2}.list th{font-size:12.5px;color:var(--sub)}
+.set{max-width:520px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}.set label{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 0;border-bottom:1px solid #eef0f2}.set label input:not([type=checkbox]),.set label select{width:230px}
+dialog{border:0;border-radius:12px;padding:20px;width:min(640px,94vw)}dialog::backdrop{background:rgba(0,0,0,.45)}dialog h2{margin:0 0 6px;font-size:18px}dialog textarea{height:200px;margin-top:10px;font-family:monospace;font-size:12.5px}
+@media(max-width:1000px){#app{display:block;height:auto}main{overflow:visible}.tb{height:60vh;flex:none}aside{border-left:0;border-top:1px solid var(--line)}header{overflow-x:auto}}
+</style></head><body>
+<div id="gate"></div>
+<div id="app" hidden>
+<header><b>전자가격표</b><nav id="nav"><button data-v="p" class="on">상품</button><button data-v="t">기기 <span id="nold"></span></button><button data-v="s">표시 설정</button><button data-v="u" id="navu" hidden>직원</button></nav>
+<div class="r"><span id="who"></span><a href="app.html" style="color:#fff">폰 화면</a><button id="out">로그아웃</button></div></header>
+<main id="main"></main>
+<aside id="side"></aside></div>
+<dialog id="dlg"></dialog>
+<script src="ez.js?v=1"></script>
+<script>
+const {S,A,TPL,esc,won,num,paint,toast}=EZ,$=s=>document.querySelector(s);
+let view='p',q='',flt='all',sort=['n',1],cur='',draft=null,sel=new Set(),rows=[],by=new Map(),pvSize='400x300';
+const RH=42;
+EZ.fonts().then(()=>preview());
+EZ.gate($('#gate'),$('#app'),'로그인 없이 체험하기 (이 컴퓨터에만 저장)');
+S.on(w=>{if(w.has('all')||w.has('users')){$('#navu').hidden=S.role!=='owner';$('#who').textContent=S.mode==='local'?'체험 모드 · 이 컴퓨터에만 저장됨':(S.user?S.user.email:'')+(S.canEdit()?'':' · 보기만');$('#out').textContent=S.mode==='local'?'로그인하기':'로그아웃'}
+  by=S.tagsBy();const n=[...S.tags.values()].filter(t=>S.tagState(t)==='old').length;$('#nold').innerHTML=n?'<span class="chip old">교체 '+n+'</span>':'';
+  if(w.has('all'))return render();
+  if(view==='p'){if($('#vb'))list(true);else render();if(!draft)side()}else if(view==='t'||(view==='u'&&w.has('users')))render()});
+$('#out').onclick=()=>{if(S.mode==='local')location.reload();else A.out()};
+$('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));render()};
+
+function render(){({p:vProducts,t:vTags,s:vSet,u:vUsers})[view]();side()}
+/* ── 상품 ── */
+function vProducts(){$('#main').innerHTML=`<div class="bar"><input type="search" id="q" placeholder="상품명, 바코드, 분류 검색" value="${esc(q)}" aria-label="상품 검색">
+<select id="flt" aria-label="거르기"><option value="all">전체</option><option value="old">교체 필요</option><option value="ev">행사·할인</option><option value="no">기기 없음</option><option value="zero">가격 없음</option></select><span class="muted" id="cnt"></span><span class="sp"></span>
+<button id="imp">가져오기</button><button id="exp">JSON 내보내기</button><button class="pri" id="add">상품 추가</button></div>
+<div id="bulk"></div><div class="tb" id="tb"><div class="row hd"><span><input type="checkbox" id="all" aria-label="모두 선택"></span><span data-s="c">바코드</span><span data-s="n">상품명</span><span>규격</span><span class="nm" data-s="o">정가</span><span class="nm" data-s="p">판매가</span><span data-s="m">행사 문구</span><span>기기</span></div><div id="vb" style="position:relative"></div></div>`;
+ $('#flt').value=flt;$('#q').oninput=e=>{q=e.target.value;list()};$('#flt').onchange=e=>{flt=e.target.value;list()};
+ $('#tb').onscroll=win;$('#add').onclick=()=>{cur='';draft=EZ.clean({});side();$('#f_c').focus()};$('#imp').onclick=importDlg;$('#exp').onclick=exportJson;
+ const ed=S.canEdit();$('#add').disabled=$('#imp').disabled=!ed;
+ $('#all').onchange=e=>{sel=e.target.checked?new Set(rows.map(p=>p.c)):new Set();win();bulk()};
+ document.querySelectorAll('.hd [data-s]').forEach(h=>h.onclick=()=>{const k=h.dataset.s;sort=[k,sort[0]===k?-sort[1]:1];list()});
+ const vb=$('#vb');
+ vb.onclick=e=>{const r=e.target.closest('.it');if(!r)return;const c=r.dataset.c;if(e.target.type==='checkbox'){e.target.checked?sel.add(c):sel.delete(c);bulk();return}if(cur!==c||!draft){cur=c;draft=null;mark();side()}};
+ vb.onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.k)e.target.blur()};
+ vb.onchange=e=>{const k=e.target.dataset.k;if(!k)return;const c=e.target.closest('.it').dataset.c,p=S.products.get(c);if(!p)return;save([Object.assign({},p,{[k]:k==='m'?e.target.value:num(e.target.value)})])};
+ list();bulk()}
+function list(keep){const s=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ rows=[];for(const p of S.products.values()){if(s.length){const h=(p.n+' '+p.c+' '+p.b+' '+p.e+' '+p.g+' '+p.s).toLowerCase();if(!s.every(x=>h.includes(x)))continue}
+  if(flt!=='all'){const t=by.get(p.c);if(flt==='old'&&!(t&&t.some(x=>S.tagState(x)==='old')))continue;if(flt==='no'&&t)continue;if(flt==='ev'&&EZ.tplOf(p)==='basic')continue;if(flt==='zero'&&p.p!=='')continue}rows.push(p)}
+ const[k,d]=sort;rows.sort((a,b)=>(typeof a[k]==='number'||typeof b[k]==='number'?(+a[k]||0)-(+b[k]||0):String(a[k]).localeCompare(String(b[k]),'ko'))*d);
+ $('#cnt').textContent=won(rows.length)+'개';if(!keep)$('#tb').scrollTop=0;
+ const vb=$('#vb');vb.style.height=rows.length*RH+'px';if(document.activeElement&&vb.contains(document.activeElement)&&keep)return;win()}
+function win(){const vb=$('#vb');if(!vb)return;if(!rows.length){vb.style.height='auto';vb.innerHTML='<div class="empty">'+(S.products.size?'조건에 맞는 상품이 없습니다.':S.ready?'아직 상품이 없습니다. 오른쪽 위 <b>가져오기</b>나 <b>상품 추가</b>로 시작하세요.':'불러오는 중…')+'</div>';return}
+ const st=$('#tb').scrollTop,a=Math.max(0,Math.floor(st/RH)-6),b=Math.min(rows.length,a+Math.ceil($('#tb').clientHeight/RH)+14),ro=S.canEdit()?'':'readonly';let h='';
+ for(let i=a;i<b;i++){const p=rows[i],t=by.get(p.c),old=t&&t.filter(x=>S.tagState(x)==='old').length;
+  h+=`<div class="row it${p.c===cur&&!draftNew()?' on':''}" data-c="${esc(p.c)}" style="position:absolute;left:0;right:0;top:${i*RH}px"><span><input type="checkbox" ${sel.has(p.c)?'checked':''} aria-label="선택"></span><span class="muted">${esc(p.b||p.c)}</span><span title="${esc(p.n)}">${esc(p.n)}</span><span class="muted">${esc(p.s)}</span><input type="text" class="nm" data-k="o" ${ro} value="${won(p.o)}" aria-label="정가" inputmode="numeric"><input type="text" class="nm" data-k="p" ${ro} value="${won(p.p)}" aria-label="판매가" inputmode="numeric" style="font-weight:700"><input type="text" data-k="m" ${ro} value="${esc(p.m)}" aria-label="행사 문구"><span>${!t?'<span class="muted">없음</span>':old?`<span class="chip old">교체 ${old}</span>`:`<span class="chip ok">최신 ${t.length}</span>`}</span></div>`}
+ vb.innerHTML=h}
+const draftNew=()=>draft&&!cur;
+function mark(){document.querySelectorAll('.it').forEach(r=>r.classList.toggle('on',r.dataset.c===cur))}
+async function save(a,msg){try{const n=await S.saveProducts(a);toast(msg||(n>1?won(n)+'개 저장했어요':'저장했어요'));return true}catch(e){console.error(e);toast('저장하지 못했어요 ('+(e.code||e.message)+')')}}
+/* 일괄 */
+function bulk(){const b=$('#bulk');if(!b)return;if(!sel.size||!S.canEdit()){b.innerHTML='';return}
+ b.innerHTML=`<div class="bulk"><b>${won(sel.size)}개 선택</b><select id="bk" aria-label="바꿀 방법"><option value="pct">정가에서 % 할인</option><option value="add">판매가 ± 원</option><option value="set">판매가 지정</option><option value="un">할인 끝 (정가로)</option><option value="m">행사 문구</option><option value="t">양식</option></select><span id="bi"></span><button id="bg">적용</button><span class="sp"></span><button id="bd" class="red">삭제</button><button id="bx">선택 해제</button></div>`;
+ $('#bk').style.width='150px';const inp=()=>{const k=$('#bk').value;$('#bi').innerHTML=k==='un'?'':k==='t'?`<select id="bv" aria-label="양식">${Object.entries(TPL).map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select>`:`<input id="bv" aria-label="값" placeholder="${{pct:'예: 20',add:'예: -500',set:'예: 9900',m:'비우면 지움'}[k]}" style="width:130px">`};inp();$('#bk').onchange=inp;
+ $('#bx').onclick=()=>{sel.clear();win();bulk()};
+ $('#bd').onclick=e=>{const b=e.target;if(!b.dataset.y){b.dataset.y=1;b.textContent=won(sel.size)+'개 정말 삭제';return}const cs=[...sel];S.delProducts(cs).then(()=>{toast('삭제했어요');if(sel.has(cur)){cur='';side()}sel.clear();bulk()}).catch(x=>toast('삭제하지 못했어요'))};
+ $('#bg').onclick=()=>{const k=$('#bk').value,v=$('#bv')?$('#bv').value.trim():'',n=parseFloat(v.replace(/[,%원\s]/g,''));if(['pct','add','set'].includes(k)&&isNaN(n))return toast('숫자를 넣어 주세요');if(k==='pct'&&(n<0||n>=100))return toast('0~99 사이로 넣어 주세요');
+  let skip=0;const out=[];for(const c of sel){const p=S.products.get(c);if(!p)continue;const x=Object.assign({},p);
+   if(k==='pct'){const o=p.o||p.p;if(!o){skip++;continue}x.o=o;x.p=Math.round(o*(100-n)/1000)*10}
+   if(k==='add'){if(p.p===''){skip++;continue}x.p=Math.max(0,p.p+n)}if(k==='set')x.p=num(n);if(k==='un'){if(!p.o){skip++;continue}x.p=p.o;x.o=''}if(k==='m')x.m=v;if(k==='t')x.t=v;out.push(x)}
+  if(out.length)save(out,won(out.length)+'개 바꿨어요'+(skip?' · 가격이 없는 '+skip+'개는 건너뜀':''));else toast('바꿀 상품이 없어요')}}
+/* 오른쪽 편집 */
+const FL=[['c','바코드 / 상품코드','w'],['n','상품명','w'],['e','영문명','w'],['s','규격'],['g','분류'],['o','정가'],['p','판매가'],['m','행사 문구 (예: 1+1)'],['t','양식'],['x','안내 문구','w']];
+function side(){const a=$('#side');const p=draft||S.products.get(cur);
+ if(!p){a.innerHTML='<h2>미리보기</h2><p class="muted">왼쪽에서 상품을 고르면 가격표 모습이 여기에 나옵니다.</p>';return}
+ const isNew=draftNew(),t=by.get(cur)||[],ro=S.canEdit()?'':'disabled';
+ a.innerHTML=`<h2>${isNew?'새 상품':'가격표 미리보기'}</h2><canvas class="pv" id="pv" aria-label="가격표 미리보기"></canvas><div class="bar" style="margin:8px 0 0"><select id="sz" aria-label="화면 크기"><option value="400x300">4.2인치</option><option value="296x128">2.9인치</option><option value="250x128">2.13인치</option></select><span class="muted">${isNew?'':t.length?'연결된 기기 '+t.length+'대':'연결된 기기 없음'}</span></div>
+ <div class="g2">${FL.map(([k,l,w])=>`<label class="${w||''}">${l}${k==='t'?`<select id="f_t" ${ro}>${Object.entries(TPL).map(([x,y])=>`<option value="${x}" ${p.t===x?'selected':''}>${y}</option>`).join('')}</select>`:`<input id="f_${k}" ${k==='c'&&!isNew?'disabled':ro} value="${esc(k==='o'||k==='p'?won(p[k]):p[k])}">`}</label>`).join('')}</div>
+ <div class="ft"><button class="pri" id="sv" ${ro}>저장</button>${isNew?'<button id="cx">취소</button>':'<button id="cx" hidden>되돌리기</button>'}</div>`;
+ $('#sz').value=pvSize;$('#sz').onchange=e=>{pvSize=e.target.value;preview()};
+ a.querySelectorAll('.g2 input,.g2 select').forEach(i=>i.oninput=()=>{const x=isNew?{}:{c:cur,b:p.b};FL.forEach(([k])=>{if(k!=='c'||isNew)x[k]=$('#f_'+k).value});draft=EZ.clean(x);$('#cx').hidden=false;preview()});
+ $('#cx').onclick=()=>{draft=null;side()};
+ $('#sv').onclick=async()=>{const d=draft||p;if(!d.c)return toast('바코드나 상품코드를 넣어 주세요');if(!d.n)return toast('상품명을 넣어 주세요');if(isNew&&S.products.has(d.c))return toast('이미 있는 코드예요');draft=null;cur=d.c;if(await save([d]))side();else{draft=d;if(isNew)cur=''}};
+ preview()}
+function preview(){const c=$('#pv');if(!c)return;const p=draft||S.products.get(cur);if(!p)return;const[w,h]=pvSize.split('x').map(Number);paint(c,p,S.cfg,w,h)}
+/* 가져오기 */
+const AL={c:['c','code','barcode','바코드','상품코드','코드','제품코드','ean'],n:['n','name','상품명','제품명','품명','이름'],e:['e','en','영문명','영문'],s:['s','spec','규격','용량','단위'],o:['o','original','정가','소비자가','원가격'],p:['p','price','판매가','가격','판매가격','할인가'],m:['m','promo','행사','행사문구','프로모션'],x:['x','memo','안내','안내문구','설명','비고'],g:['g','category','분류','카테고리'],t:['t','template','양식'],b:['b']};
+const norm=s=>String(s).toLowerCase().replace(/[\s_·()]/g,'');
+function mapObj(o){const r={};for(const k in o){const z=norm(k);for(const f in AL)if(AL[f].includes(z)&&(r[f]==null||r[f]===''))r[f]=o[k]}return r}
+function parse(txt){txt=txt.replace(/^\ufeff/,'').trim();if(!txt)return[];
+ if(/^[\[{]/.test(txt)){let j=JSON.parse(txt);if(!Array.isArray(j)){const a=j.products||j.items||j.data||j.p;j=Array.isArray(a)?a:Object.entries(a||j).map(([c,v])=>Object.assign({c},typeof v==='object'?v:{}))}return j.map(mapObj)}
+ const d=txt.split('\n')[0].includes('\t')?'\t':',',R=[];let r=[],f='',iq=false;for(let i=0;i<txt.length;i++){const ch=txt[i];if(iq){if(ch==='"'){if(txt[i+1]==='"'){f+='"';i++}else iq=false}else f+=ch}else if(ch==='"'&&f==='')iq=true;else if(ch===d){r.push(f);f=''}else if(ch==='\n'){r.push(f.replace(/\r$/,''));R.push(r);r=[];f=''}else f+=ch}r.push(f);R.push(r);
+ const h=R.shift();return R.filter(x=>x.some(y=>y.trim())).map(x=>mapObj(Object.fromEntries(h.map((k,i)=>[k,x[i]||'']))))}
+function importDlg(){const d=$('#dlg');d.innerHTML=`<h2>상품 가져오기</h2><p class="muted">JSON 파일을 고르거나, 표를 복사해 붙여넣으세요. 표는 첫 줄에 바코드·상품명·규격·정가·판매가·행사문구 같은 제목이 있어야 합니다. 같은 바코드는 들어온 칸만 바뀝니다.</p><input type="file" id="if" accept=".json,.csv,.txt" aria-label="파일"><textarea id="it" aria-label="붙여넣기" placeholder='[{"바코드":"8801234567893","상품명":"비타민C","정가":25000,"판매가":19800}]'></textarea><p id="ir" class="muted">&nbsp;</p><div class="ft"><button class="pri" id="ig" disabled>가져오기</button><button id="ix">닫기</button></div>`;d.showModal();let got=[],raw=null;
+ const big=t=>{if(t.length>60000){raw=t;$('#it').value='';$('#it').placeholder='데이터 '+won(t.length)+'자를 읽었습니다.'}else{raw=null;$('#it').value=t}chk()};
+ const chk=()=>{try{const a=parse(raw||$('#it').value);let bad=0;const m=new Map();for(const r of a){const c=EZ.okCode(r.c);if(!c){bad++;continue}const base=m.get(c)||S.products.get(c)||{};const x=EZ.clean(Object.assign({},base,r,{c}));if(!x.n){bad++;continue}m.set(c,x)}got=[...m.values()];const nw=got.filter(p=>!S.products.has(p.c)).length;$('#ir').textContent=a.length?`새 상품 ${won(nw)}개 · 수정 ${won(got.length-nw)}개`+(bad?` · 바코드나 이름이 없어 제외 ${won(bad)}개`:''):' ';$('#ig').disabled=!got.length}catch(e){got=[];$('#ir').textContent='읽지 못했어요: '+e.message;$('#ig').disabled=true}};
+ $('#it').oninput=()=>{raw=null;chk()};$('#it').onpaste=e=>{const t=e.clipboardData.getData('text');if(t.length>60000){e.preventDefault();big(t)}};$('#if').onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(x){t=new TextDecoder('euc-kr').decode(b)}big(t)};
+ $('#ix').onclick=()=>d.close();$('#ig').onclick=async()=>{$('#ig').disabled=true;if(await save(got,won(got.length)+'개 가져왔어요'))d.close();else $('#ig').disabled=false}}
+function exportJson(){const K={c:'바코드',n:'상품명',e:'영문명',s:'규격',o:'정가',p:'판매가',m:'행사문구',x:'안내문구',g:'분류',t:'양식'};const a=[...S.products.values()].map(p=>Object.fromEntries(Object.entries(K).map(([k,l])=>[l,p[k]])));const u=URL.createObjectURL(new Blob([JSON.stringify(a,null,1)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='pricetag_products.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+/* ── 기기 ── */
+function vTags(){const O={old:0,gone:1,ok:2},a=[...S.tags].map(([id,t])=>({id,...t,st:S.tagState(t)})).sort((x,y)=>O[x.st]-O[y.st]||(y.at||0)-(x.at||0));
+ $('#main').innerHTML=`<p class="muted" style="margin:0 0 10px">폰에서 한 번 전송한 기기는 여기에 자동으로 등록됩니다.</p><div class="list">${a.length?`<table><thead><tr><th>상태</th><th>상품</th><th>기기 번호</th><th>크기</th><th>마지막 전송</th><th></th></tr></thead><tbody>${a.map(t=>{const p=S.products.get(t.c);return`<tr><td>${{old:'<span class="chip old">교체 필요</span>',ok:'<span class="chip ok">최신</span>',gone:'<span class="chip">상품 없음</span>'}[t.st]}</td><td>${esc(p?p.n:t.c)}</td><td class="muted">${esc(t.id)}</td><td>${esc(t.z||'')}</td><td class="muted">${t.at?new Date(t.at).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'}):''}</td><td><button data-d="${esc(t.id)}">연결 해제</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">아직 등록된 기기가 없습니다. 폰 앱에서 상품을 골라 첫 가격표를 전송해 보세요.</div>'}</div>`;
+ $('#main').onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(d)S.delTag(d).then(()=>toast('연결을 해제했어요')).catch(()=>toast('해제하지 못했어요'))}}
+/* ── 설정 ── */
+function vSet(){const c=S.cfg,ro=S.canEdit()?'':'disabled',ck=(k,l)=>`<label>${l}<input type="checkbox" data-k="${k}" ${c[k]?'checked':''} ${ro}></label>`;
+ $('#main').innerHTML=`<div class="list"><div class="set"><h2 style="margin:0 0 6px;font-size:16px">모든 가격표에 적용</h2><label>매장 이름<input data-k="store" value="${esc(c.store)}" ${ro}></label><label>상품명 크기<select data-k="nameSize" ${ro}>${['작게','보통','크게'].map((x,i)=>`<option value="${i}" ${c.nameSize==i?'selected':''}>${x}</option>`).join('')}</select></label>${ck('barcode','바코드 표시')}${ck('en','영문명 표시')}${ck('spec','규격 표시')}
+ <h2 style="margin:22px 0 6px;font-size:16px">기기에 이상하게 나올 때만</h2>${ck('mirror','좌우가 뒤집혀 나오면 켜기')}${ck('rot180','거꾸로 나오면 켜기')}<label>전송 방식<select data-k="method" ${ro}><option value="raw">기본</option><option value="lzo" ${c.method==='lzo'?'selected':''}>대체 (전송돼도 화면이 안 바뀔 때)</option></select></label><p class="muted" style="margin:12px 0 0">위쪽 항목을 바꾸면 이미 전송한 가격표가 모두 '교체 필요'로 바뀝니다.</p></div></div>`;
+ $('#main').onchange=e=>{const i=e.target,k=i.dataset.k;if(view!=='s'||!k)return;S.saveCfg(Object.assign({},S.cfg,{[k]:i.type==='checkbox'?i.checked:k==='nameSize'?+i.value:i.value.trim()})).then(()=>{toast('저장했어요');preview()}).catch(()=>toast('저장하지 못했어요'))}}
+/* ── 직원 ── */
+function vUsers(){$('#main').innerHTML=`<p class="muted" style="margin:0 0 10px">메일을 등록한 뒤, 직원이 로그인 화면에서 '계정 만들기'로 직접 비밀번호를 정하면 됩니다.</p><div class="bar"><input id="ue" type="email" placeholder="직원 메일" style="width:260px" aria-label="직원 메일"><select id="ur" aria-label="권한"><option value="send">전송만</option><option value="edit">가격 수정까지</option></select><button class="pri" id="ua">등록</button></div><div class="list">${S.users.length?`<table><tbody>${S.users.map(u=>`<tr><td>${esc(u.id)}</td><td>${u.role==='edit'?'가격 수정까지':'전송만'}</td><td><button data-x="${esc(u.id)}">삭제</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">등록된 직원이 없습니다.</div>'}</div>`;
+ $('#ua').onclick=()=>{const e=$('#ue').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(e))return toast('메일 주소를 확인해 주세요');S.saveUser(e,$('#ur').value).then(()=>toast('등록했어요')).catch(()=>toast('등록하지 못했어요'))};
+ $('#main').onclick=e=>{const x=e.target.dataset&&e.target.dataset.x;if(x)S.delUser(x).then(()=>toast('삭제했어요')).catch(()=>toast('삭제하지 못했어요'))}}
+</script></body></html>

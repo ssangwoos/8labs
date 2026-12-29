@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<title>전자가격표 전송 · 에이트</title><link rel="stylesheet" href="ez.css?v=1">
+<style>
+body{font-size:16px}#app{padding-bottom:40px}
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:12px 14px}
+.top .l{display:flex;align-items:center;gap:8px;margin-bottom:10px}.top b{font-size:17px}.top .l button{margin-left:auto;background:none;color:#c3c8ce;border-color:#50565e;font-size:13px;padding:5px 10px}
+.sr{display:flex;gap:8px}.sr input{font-size:16px;padding:12px;color:var(--ink)}.sr button{background:var(--yl);border-color:var(--yl);color:var(--ink);font-weight:800;padding:0 16px}
+.tabs{display:flex;background:#fff;border-bottom:1px solid var(--line)}.tabs button{flex:1;border:0;border-radius:0;background:none;padding:13px 0;color:var(--sub);border-bottom:3px solid transparent}.tabs .on{color:var(--ink);font-weight:800;border-color:var(--ink)}
+.warn{background:#fff6d6;padding:12px 14px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between}.warn a{font-weight:800;color:var(--ink);white-space:nowrap}
+.it{display:flex;width:100%;text-align:left;gap:10px;align-items:center;background:#fff;border:0;border-bottom:1px solid #eceef1;border-radius:0;padding:13px 14px;white-space:normal}
+.it div{flex:1;min-width:0}.it strong{display:block;font-weight:700;line-height:1.35}.it .pr{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.it s{display:block;font-weight:400;font-size:13px;color:var(--sub)}
+.empty{padding:50px 24px;text-align:center;color:var(--sub)}
+.full{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;display:flex;flex-direction:column}
+.full .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line)}.full .hd button{border:0;font-size:16px}
+.bd{padding:16px;flex:1}.bd canvas{margin:0 auto;width:100%;max-width:420px}
+.ed{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.ed label{font-size:13px;font-weight:700;color:var(--sub)}.ed input{font-size:17px;padding:11px;margin-top:3px;color:var(--ink);font-weight:400}.ed .w{grid-column:1/-1}
+.go{position:sticky;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--bg)}.go button{width:100%;padding:17px;font-size:19px;font-weight:800;background:var(--acc);border-color:var(--acc);color:#fff;border-radius:12px}
+#wait{background:var(--ink);color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:30}
+#wait h2{font-size:25px;margin:20px 0 6px;line-height:1.35}#wait p{margin:0;color:#b9bfc7}#wait .b{width:min(300px,80vw);height:10px;border-radius:9px;background:#3a3f46;margin:24px 0;overflow:hidden}#wait .b i{display:block;height:100%;background:var(--yl);width:0;transition:width .3s}
+#wait button{background:none;color:#fff;border-color:#5a6068;padding:12px 26px;margin-top:20px}#wait canvas{width:min(270px,70vw)}
+#wait.done{background:var(--ok)}#wait.done p{color:#d8efe4}#wait.bad{background:var(--acc)}#wait.bad p{color:#ffdcd9}
+#cam video{width:100%;max-height:60vh;background:#000;object-fit:cover}
+.sw{display:flex;gap:12px;align-items:center;padding:13px 14px;background:#fff;border-bottom:1px solid var(--line);font-size:15px}.sw span{flex:1}.sw input{width:22px;height:22px;accent-color:var(--ink)}
+</style></head><body>
+<div id="gate"></div>
+<div id="app" hidden><div class="top"><div class="l"><b>가격표 전송</b><span class="muted" id="who" style="color:#b9bfc7"></span><button id="out">로그아웃</button></div><div class="sr"><input id="q" type="search" placeholder="상품명 또는 바코드" aria-label="상품 검색" enterkeyhint="search"><button id="scan">스캔</button></div></div>
+<div id="warn"></div><div class="tabs"><button data-t="all" class="on">상품</button><button data-t="old">교체할 것 <span id="n"></span></button></div><label class="sw"><span><b>연속 교체</b><br><span class="muted">켜면 연결된 기기를 대기만 해도 최신 가격으로 바뀝니다</span></span><input type="checkbox" id="auto"></label><div id="list"></div></div>
+<div id="det" class="full" hidden></div><div id="cam" class="full" hidden></div><div id="wait" class="full" hidden role="status"></div>
+<script src="ez.js?v=1"></script>
+<script>
+const {S,A,esc,won,num,paint,toast}=EZ,$=s=>document.querySelector(s),APP=window.EZApp||null;
+let tab='all',cur='',pend=null,writing=null,by=new Map(),fontOK=false,tick=0,edits=null;
+EZ.fonts().then(()=>{fontOK=true;pv()});
+EZ.gate($('#gate'),$('#app'),'로그인 없이 시험 전송하기');
+S.on(w=>{by=S.tagsBy();$('#who').textContent=S.mode==='local'?'시험 모드':'';$('#out').textContent=S.mode==='local'?'로그인':'로그아웃';list();if(cur&&!edits&&!$('#det').hidden)detail(cur)});
+$('#out').onclick=()=>{if(S.mode==='local')location.reload();else A.out()};
+$('#q').oninput=()=>list();$('#q').onkeydown=e=>{if(e.key==='Enter'){const p=byCode($('#q').value.trim());if(p){e.target.blur();detail(p.c)}}};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));list()};
+$('#list').onclick=e=>{const b=e.target.closest('[data-c]');if(b)detail(b.dataset.c)};
+function warn(){const w=$('#warn');if(!APP){w.innerHTML='<div class="warn"><span>전송하려면 안드로이드 앱이 필요합니다.</span><a href="eight-pricetag.apk" download>앱 받기</a></div>';return}
+ const n=APP.nfcState();w.innerHTML=n==='on'?'':n==='off'?'<div class="warn"><span>폰의 NFC가 꺼져 있습니다.</span><button id="nf">NFC 켜기</button></div>':'<div class="warn"><span>이 폰은 NFC를 지원하지 않습니다.</span></div>';if($('#nf'))$('#nf').onclick=()=>APP.openNfcSettings()}
+warn();window.ezResume=warn;
+const byCode=c=>S.products.get(c)||[...S.products.values()].find(p=>p.b&&p.b===c);
+function list(){const s=$('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);let old=0;const O=new Set();for(const t of S.tags.values())if(S.tagState(t)==='old'){old++;O.add(t.c)}
+ $('#n').innerHTML=old?'<span class="chip old">'+old+'</span>':'';let a=[];for(const p of S.products.values()){if(tab==='old'&&!O.has(p.c))continue;if(s.length&&!s.every(x=>(p.n+' '+p.c+' '+p.b+' '+p.e).toLowerCase().includes(x)))continue;a.push(p)}
+ a.sort((x,y)=>x.n.localeCompare(y.n,'ko'));const tot=a.length;a=a.slice(0,60);
+ $('#list').innerHTML=a.map(p=>{const t=by.get(p.c),o=t&&t.filter(x=>S.tagState(x)==='old').length;return`<button class="it" data-c="${esc(p.c)}"><div><strong>${esc(p.n)}</strong><span class="muted">${esc([p.s,p.b||p.c].filter(Boolean).join(' · '))}</span> ${o?'<span class="chip old">교체 '+o+'</span>':t?'<span class="chip ok">최신</span>':''}</div><div class="pr" style="flex:none">${+p.o>+p.p&&p.p!==''?'<s>'+won(p.o)+'</s>':''}${p.p===''?'<span class="muted">가격 없음</span>':won(p.p)+'원'}</div></button>`}).join('')+(tot>60?`<div class="empty">외 ${won(tot-60)}개는 검색하면 나옵니다.</div>`:'')||`<div class="empty">${tab==='old'?'교체할 가격표가 없습니다.':s.length?'찾는 상품이 없습니다.':S.ready?'아직 상품이 없습니다. PC 관리 페이지에서 등록해 주세요.':'불러오는 중…'}</div>`}
+/* 상품 화면 */
+const now=()=>edits||S.products.get(cur);
+function pv(){const c=$('#pv');if(c&&now()){const t=(by.get(cur)||[])[0],z=t&&t.w?[t.w,t.y]:[400,300];paint(c,now(),S.cfg,z[0],z[1])}}
+function detail(c){const p=S.products.get(c);if(!p)return;cur=c;edits=null;const d=$('#det'),ed=S.canEdit();d.hidden=false;
+ d.innerHTML=`<div class="hd"><button id="bk" aria-label="뒤로">← 뒤로</button><span class="muted" style="margin-left:auto">${esc(p.b||p.c)}</span></div><div class="bd"><canvas class="pv" id="pv"></canvas>${ed?`<div class="ed"><label>정가<input data-k="o" inputmode="numeric" value="${won(p.o)}"></label><label>판매가<input data-k="p" inputmode="numeric" value="${won(p.p)}"></label><label class="w">행사 문구<input data-k="m" value="${esc(p.m)}" placeholder="예: 1+1"></label></div>`:''}</div><div class="go"><button id="send">전송</button></div>`;
+ $('#bk').onclick=back;d.querySelectorAll('[data-k]').forEach(i=>i.oninput=()=>{edits=Object.assign({},p,edits);const k=i.dataset.k;edits[k]=k==='m'?i.value.trim():num(i.value);pv()});
+ $('#send').onclick=send;pv()}
+function back(){if(!$('#cam').hidden)return stopCam();if(!$('#wait').hidden){if(!writing)cancel();return}$('#det').hidden=true;cur='';edits=null}
+window.ezBack=()=>{if($('#cam').hidden&&$('#wait').hidden&&$('#det').hidden)return '0';back();return '1'};
+async function send(){const p=now();if(!APP){toast('안드로이드 앱에서 열어야 전송할 수 있어요');return}if(APP.nfcState()!=='on'){toast('폰의 NFC를 켜 주세요');APP.openNfcSettings();return}
+ if(p.p===''){toast('판매가를 먼저 넣어 주세요');return}
+ if(edits){try{const e=edits;S.saveProducts([e]).catch(()=>toast('가격 저장에 실패했어요. 인터넷을 확인해 주세요'));S.products.set(e.c,EZ.clean(e));edits=null}catch(e){}}
+ await EZ.fonts();pend=S.products.get(p.c);wait('','기기를 폰 뒷면에 대세요',esc(pend.n)+' · '+won(pend.p)+'원',null,'취소')}
+function wait(cls,h,s,pct,btn,fn){const w=$('#wait');w.hidden=false;w.className='full '+cls;w.innerHTML=(cls?'':'<canvas class="pv" id="wc"></canvas>')+`<h2>${h}</h2><p>${s}</p>${pct==null?'':`<div class="b"><i id="wb" style="width:${pct}%"></i></div>`}${btn?`<button id="wx">${btn}</button>`:''}`;const c=$('#wc'),x=writing?writing.p:pend;if(c&&x)paint(c,x,S.cfg,writing?writing.I.W:400,writing?writing.I.H:300);if(btn)$('#wx').onclick=fn||cancel}
+function cancel(){pend=null;clearInterval(tick);$('#wait').hidden=true}
+/* ── 앱이 부르는 함수 ── */
+window.ezTag=function(id,info){ // 기기를 댔을 때: 보낼 내용이 있으면 전송 계획을 돌려준다
+ try{if(!S.ready||writing)return '';const I=EZ.parseInfo(info);if(!I.named)I.id='ID-'+id;let p=pend,t=S.tags.get(I.id);
+  if(!p){if(!t){toast('처음 보는 기기예요. 상품을 고르고 전송을 눌러 주세요');return ''}
+   const q=S.products.get(t.c);if(!q){toast('연결된 상품이 삭제됐어요. 상품을 골라 다시 전송해 주세요');return ''}
+   if(!$('#auto').checked){detail(q.c);return ''}
+   if(S.tagState(t)==='ok'){toast('이미 최신이에요 · '+q.n);return ''}if(q.p===''){toast('가격이 없는 상품이에요 · '+q.n);return ''}p=q}
+  if(!fontOK)return '';
+  const P=EZ.plan(p,I,S.cfg);writing={p,I,h:EZ.hashOf(p,S.cfg)};wait('','전송 중입니다','폰을 떼지 마세요',0);return JSON.stringify(P)}
+ catch(e){console.error(e);writing=null;wait('bad','전송하지 못했어요',esc(e.message),null,'닫기');return ''}};
+window.ezEvent=function(k,v){
+ if(k==='progress'){const b=$('#wb');if(b)b.style.width=Math.round(v*.3)+'%'}
+ else if(k==='refresh'){if(!writing)return;const s4=writing.I.colors===4,T=s4?30:5;let n=0;wait('','화면이 바뀌는 중입니다','떼지 마세요 · 약 '+T+'초',30);clearInterval(tick);tick=setInterval(()=>{n++;const b=$('#wb');if(b)b.style.width=Math.min(97,30+n/T*67)+'%';const p=$('#wait p');if(p)p.textContent=n<T?'떼지 마세요 · 약 '+(T-n)+'초':'거의 다 됐어요. 떼지 마세요'},1000)}
+ else if(k==='done'){clearInterval(tick);const w=writing;writing=null;pend=null;if(!w)return;
+  S.saveTag(w.I.id,{c:w.p.c,h:w.h,at:Date.now(),z:w.I.size+' '+w.I.colors+'색',w:w.I.W,y:w.I.H}).catch(()=>toast('전송은 됐지만 기록을 저장하지 못했어요'));
+  wait('done','완료됐습니다',esc(w.p.n)+' · '+won(w.p.p)+'원',null,'확인',cancel);if($('#auto').checked)setTimeout(()=>{if(!writing&&$('#wait').className.includes('done'))cancel()},1500)}
+ else if(k==='error'){clearInterval(tick);const w=writing;writing=null;const lost=/lost|TagLost/i.test(v);if(!w&&!pend){toast(/not-ez/.test(v)?'EZ Sign 기기가 아니에요':'기기를 읽지 못했어요. 다시 대 주세요');return}
+  if(w&&!pend)pend=w.p;wait('bad',lost?'중간에 떨어졌어요':/not-ez/.test(v)?'EZ Sign 기기가 아니에요':'전송하지 못했어요',(lost?'기기를 폰 뒷면에 다시 대면 처음부터 전송합니다':'다시 대면 재시도합니다')+'<br><small>'+esc(v)+'</small>',null,'그만하기')}};
+/* 바코드 스캔 */
+let rd=null;
+$('#scan').onclick=async()=>{const c=$('#cam');c.hidden=false;c.innerHTML='<div class="hd"><button id="cb">← 닫기</button></div><video id="v" playsinline muted></video><div class="empty" id="cm">상품 바코드를 화면 가운데에 맞춰 주세요</div>';$('#cb').onclick=stopCam;
+ try{if(!window.ZXing)await new Promise((r,j)=>{const s=document.createElement('script');s.src='zxing.min.js';s.onload=r;s.onerror=j;document.head.append(s)});
+  const Z=ZXing,h=new Map([[Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.QR_CODE]]]);rd=new Z.BrowserMultiFormatReader(h,150);
+  await rd.decodeFromConstraints({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}},$('#v'),r=>{if(!r||!rd)return;const t=r.getText();stopCam();if(APP)APP.buzz();const p=byCode(t);if(p)detail(p.c);else{$('#q').value=t;list();toast('등록되지 않은 바코드예요: '+t)}})}
+ catch(e){console.error(e);if($('#cm'))$('#cm').textContent='카메라를 열지 못했어요. 앱의 카메라 권한을 확인해 주세요.'}};
+function stopCam(){if(rd){try{rd.reset()}catch(e){}rd=null}$('#cam').hidden=true;$('#cam').innerHTML=''}
+</script></body></html>
