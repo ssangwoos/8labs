@@ -1739,13 +1739,16 @@ const CST=['미접촉','연락함','회신 옴','미팅','보류','거절','전�
 const CST_C={'미접촉':'#eceae6;#555','연락함':'#e3edff;#1d4fb8','회신 옴':'#fff0d6;#8a5a00','미팅':'#ffe3d6;#c93d08','보류':'#eee;#888','거절':'#f3dede;#a33','전환':'#dcf3e3;#1c7a3e'};
 const cStaff=()=>{const B=BR();const base=Array.isArray(B.staff)&&B.staff.length?B.staff:['배상우','권미성'];return [...new Set([...base,...(B.cos||[]).map(x=>x.owner).filter(Boolean)])]};
 const CCAT=['스킨케어','메이크업','헤어·바디','이너뷰티','웰니스','맨즈','기타'];
-let cq='',cfSt='',cfCat='',cfOwner='';
+let cq='',cfSt='',cfCat='',cfOwner='',cfCt='';
+const CTT={free:'무료 위탁',display:'프라임 매대',solo:'프리미엄 진열장',popup:'A34 팝업',rental:'푸드트럭'};
+const cCts=c=>(window.NX_CT||[]).filter(x=>x.v===c.id);
+const cCtBadges=c=>{const L=cCts(c);if(!L.length)return '';const g={};L.forEach(x=>{(g[x.t]=g[x.t]||[]).push(x.st)});return '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+Object.keys(CTT).filter(k=>g[k]).map(k=>'<span title="'+esc(CTT[k]+' 계약 '+g[k].length+'건: '+g[k].join(', '))+'" style="font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:'+(g[k].includes('체결')?'#1f7a3a':'#fff1e8')+';color:'+(g[k].includes('체결')?'#fff':'#c93d08')+';border:1px solid '+(g[k].includes('체결')?'#1f7a3a':'#ffc9ad')+'">'+CTT[k]+(g[k].length>1?' ×'+g[k].length:'')+'</span>').join('')+'</div>'};
 const cKey=v=>String(v||'').toLowerCase().replace(/^https?:\/\/(www\.)?/,'').replace(/^@/,'').replace(/[\s\/]+$/,'').replace(/\s+/g,'');
 const cTag=st=>{const [bg,fg]=(CST_C[st]||CST_C['미접촉']).split(';');return `<span class="tag" style="background:${bg};color:${fg}">${esc(st)}</span>`};
 const cUrl=u=>{u=String(u||'').trim();return !u?'':/^https?:/i.test(u)?u:'https://'+u};
 const cInsta=v=>{v=String(v||'').trim();if(!v)return '';return /^https?:|instagram\.com/i.test(v)?cUrl(v):'https://instagram.com/'+v.replace(/^@/,'')};
 function cDup(d){const n=cKey(d.name),i=cKey(d.insta);return BR().cos.find(x=>x.id!==d.id&&((n&&cKey(x.name)===n)||(i&&cKey(x.insta)===i)))}
-function cFiltered(){const q=cq.trim().toLowerCase();return BR().cos.filter(c=>(!cfSt||(c.status||'미접촉')===cfSt)&&(!cfCat||c.cat===cfCat)&&(!cfOwner||c.owner===cfOwner)&&(!q||[c.name,c.company,c.cat,c.items,c.manager,c.phone,c.email,c.insta,c.site,c.channels,c.owner,c.src,c.next,c.memo,c.mkt,c.target,c.price,c.rate,c.collab].join(' ').toLowerCase().includes(q)))}
+function cFiltered(){const q=cq.trim().toLowerCase();return BR().cos.filter(c=>(!cfSt||(c.status||'미접촉')===cfSt)&&(!cfCat||c.cat===cfCat)&&(!cfOwner||c.owner===cfOwner)&&(!cfCt||(cfCt==='none'?!cCts(c).length:cCts(c).some(x=>x.t===cfCt)))&&(!q||[c.name,c.company,c.cat,c.items,c.manager,c.phone,c.email,c.insta,c.site,c.channels,c.owner,c.src,c.next,c.memo,c.mkt,c.target,c.price,c.rate,c.collab].join(' ').toLowerCase().includes(q)))}
 function cCopyTxt(c){const one=v=>String(v||'').replace(/\s*\n\s*/g,' / ').trim();const nm=String(c.name||'').trim(),co=String(c.company||'').trim();
   const L=[['상호',co&&co!==nm?co+'('+nm+')':nm],['브랜드',nm],['회사',co],['담당자',[c.manager,c.role].filter(Boolean).join(' ')],['연락처',c.phone],['이메일',c.email],['메모',[c.cat,c.items,c.insta,c.site,c.memo].filter(Boolean).map(one).join(' · ')]];
   return '[EIGHT 업체]\n'+L.filter(x=>String(x[1]||'').trim()).map(x=>x[0]+': '+one(x[1])).join('\n')}
@@ -1762,10 +1765,10 @@ function renderCos(m){
     <div class="row" style="gap:8px;flex-wrap:wrap"><input id="cq" placeholder="브랜드·회사·담당자·연락처·메모 검색" value="${esc(cq)}" style="flex:1;min-width:220px;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px">
       <select id="cfCat" style="border:1px solid var(--line);border-radius:8px;padding:8px"><option value="">전체 카테고리</option>${cats.map(x=>`<option ${x===cfCat?'selected':''}>${esc(x)}</option>`).join('')}</select>
       ${owners.length?`<select id="cfOwner" style="border:1px solid var(--line);border-radius:8px;padding:8px"><option value="">전체 담당</option>${owners.map(x=>`<option ${x===cfOwner?'selected':''}>${esc(x)}</option>`).join('')}</select>`:''}
-      <button class="btn" data-a="cPaste">여러 곳 붙여넣기</button><button class="btn pri" data-a="cNew">+ 업체 추가</button></div>
+      ${window.NX_CT?`<select id="cfCt" style="border:1px solid var(--line);border-radius:8px;padding:8px"><option value="">전체 계약</option>${Object.keys(CTT).map(k=>`<option value="${k}" ${k===cfCt?'selected':''}>${CTT[k]} (${BR().cos.filter(c=>cCts(c).some(x=>x.t===k)).length})</option>`).join('')}<option value="none" ${cfCt==='none'?'selected':''}>계약 없음</option></select>`:''}<button class="btn" data-a="cPaste">여러 곳 붙여넣기</button><button class="btn pri" data-a="cNew">+ 업체 추가</button></div>
     <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${pill('','전체',C.length)}${CST.map(st=>pill(st,st,C.filter(c=>(c.status||'미접촉')===st).length)).join('')}</div></div>
   ${F.length?`<div class="tw"><table class="cdb"><tr><th>브랜드</th><th>미팅 일정</th><th>카테고리</th><th>담당자·연락처</th><th>인스타·사이트</th><th>상태</th><th>우리 담당</th><th>다음 할 일</th><th>메모</th><th style="width:96px;white-space:nowrap">업체정보 복사</th></tr>
-    ${F.map(c=>`<tr class="click" data-a="cOpen" data-id="${c.id}" style="${(x=>x&&x.up?(x.hot?'background:#fff3ec':'background:#fffaf7'):'')(cMeetInfo(c))}"><td><b class="l1">${esc(c.name)}</b>${c.company||c.items?`<div class="muted l1">${esc(c.company||c.items)}</div>`:''}</td><td class="cmb">${cMeetBadge(c)}</td><td>${esc(c.cat||'')}</td>
+    ${F.map(c=>`<tr class="click" data-a="cOpen" data-id="${c.id}" style="${(x=>x&&x.up?(x.hot?'background:#fff3ec':'background:#fffaf7'):'')(cMeetInfo(c))}"><td><b class="l1">${esc(c.name)}</b>${c.company||c.items?`<div class="muted l1">${esc(c.company||c.items)}</div>`:''}${cCtBadges(c)}</td><td class="cmb">${cMeetBadge(c)}</td><td>${esc(c.cat||'')}</td>
       <td><div class="l1">${esc(c.manager||'')}${c.role?` <span class="muted">${esc(c.role)}</span>`:''}</div><div class="muted l1" title="${esc(c.email||'')}">${esc(c.phone||c.email||'')}</div></td>
       <td class="l1">${c.insta?`<a href="${esc(cInsta(c.insta))}" target="_blank" rel="noopener" style="color:#c93d08">${esc(c.insta)}</a>`:''}${c.site?`<div class="l1"><a href="${esc(cUrl(c.site))}" target="_blank" rel="noopener" class="muted l1">${esc(String(c.site).replace(/^https?:\/\/(www\.)?/,'').slice(0,28))}</a></div>`:''}</td>
       <td><select data-cst="${c.id}" style="border:1px solid var(--line);border-radius:6px;padding:3px 4px;font-size:12px">${CST.map(st=>`<option ${st===(c.status||'미접촉')?'selected':''}>${st}</option>`).join('')}</select>${c.lastAt?`<div class="muted" style="margin-top:3px;white-space:nowrap">최근 ${esc(c.lastAt.slice(5))}</div>`:''}</td>
@@ -1927,7 +1930,8 @@ document.addEventListener('change',e=>{const el=e.target;
   if(el.dataset&&el.dataset.cown!==undefined&&el.dataset.cown){const c=BR().cos.find(x=>x.id===el.dataset.cown);if(!c)return;c.owner=el.value;c.updatedAt=nowISO();saveB(`업체 DB — ${c.name} 우리 담당 ${c.owner||'미지정'}`);render();return}
   if(el.dataset&&el.dataset.cst){const c=BR().cos.find(x=>x.id===el.dataset.cst);if(!c)return;const old=c.status||'미접촉';c.status=el.value;if(el.value==='미팅'&&old!=='미팅'){try{cMkBrand(c,'상담')}catch(e){}}c.updatedAt=nowISO();if(old==='미접촉'&&el.value==='연락함'&&!c.lastAt)c.lastAt=ymd(new Date());saveB(`업체 DB — ${c.name} (${old} → ${c.status})`);render();return}
   if(el.id==='cfCat'){cfCat=el.value;render();return}
-  if(el.id==='cfOwner'){cfOwner=el.value;render();return}});
+  if(el.id==='cfOwner'){cfOwner=el.value;render();return}
+  if(el.id==='cfCt'){cfCt=el.value;render();return}});
 let cqT=null;
 document.addEventListener('input',e=>{if(e.target.id!=='cq')return;cq=e.target.value;clearTimeout(cqT);cqT=setTimeout(()=>{render();const q=document.getElementById('cq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-cst],tr.click a'))e.stopPropagation()},true);
@@ -2958,6 +2962,9 @@ return{render(el){S.el=el;paint();if(!S.booted){S.booted=true;loadHandle().then(
       if(u){loginCard('이 계정('+u.email+')은 접근 권한이 없어요.');m[1].signOut(FB.auth);return}
       if(!first)return;first=false;loginCard('')})});
     window.NX_USER=user.email;
+    /* 계약서(ct_contracts) — 업체 DB의 계약 종류 필터용 */
+    window.NX_CT=[];FB.fs.onSnapshot(FB.fs.collection(FB.db,'ct_contracts'),sn=>{window.NX_CT=sn.docs.map(d=>{let o={};try{o=JSON.parse(d.data().j||'{}')}catch(e){}return {id:d.id,t:o.templateId||'free',v:o.vendorId||'',st:o.status||''}});
+      try{if(typeof btab!=='undefined'&&btab==='bdb'&&!document.getElementById('mbg').classList.contains('on')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)))render()}catch(e){}},()=>{});
     const so=document.getElementById('nxOut');if(so){so.textContent=user.email+' · 로그아웃';so.onclick=()=>m[1].signOut(FB.auth).then(()=>location.reload())}
     return {collection:colApi,doc:docApi};
   };
