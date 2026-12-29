@@ -623,8 +623,7 @@ async function upMake(){const v=D.vendors.find(x=>x.id===S.vid);if(!v||!FB)retur
 async function upOff(){const v=D.vendors.find(x=>x.id===S.vid);if(!v||!v.upKey)return;if(!confirm('이 링크를 끊을까요? 업체가 더 이상 열 수 없게 됩니다. (이미 들어온 서류는 그대로 남습니다)'))return;
   try{await FB.fs.deleteDoc(FB.fs.doc(FB.db,'ct_vendor_links',v.upKey))}catch(e){}delete v.upKey;if(S.vd&&S.vd.id===v.id)delete S.vd.upKey;save();upRefresh()}
 function upCopy(){const v=D.vendors.find(x=>x.id===S.vid);if(!v||!v.upKey)return;const u=UPURL(v.upKey);
-  const t=(v.brand||v.name||'')+' 담당자님, 에이트성수 입점 서류 제출 링크입니다.\n사업자등록증·통장사본·세금계산서 받을 이메일을 올려 주세요.\n'+u;
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('안내 문구와 링크를 복사했습니다'),()=>toast('주소를 길게 눌러 복사해 주세요'))}
+  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했습니다'),()=>toast('주소를 길게 눌러 복사해 주세요'))}
 function upRefresh(){const w=document.getElementById('vup'),v=vCur();if(w&&v)w.innerHTML=vUpHTML(v)}
 async function upApply(k){const fs=FB.fs,db=FB.db;const sref=fs.doc(db,'ct_vendor_submits',k),lref=fs.doc(db,'ct_vendor_links',k);
   let sub=null,link=null;
